@@ -489,7 +489,7 @@ def main():
                 js("document.getElementById('overviewKeyTypography').sheet.disabled=false;window.dispatchEvent(new Event('resize'))")
                 candidate_geometry=js(geometry)
                 assert len(baseline_geometry)==len(candidate_geometry) and all(abs(a-b)<=1 for old,new in zip(baseline_geometry,candidate_geometry) for a,b in zip(old,new)), (baseline_geometry,candidate_geometry)
-                assert js("""var t=document.querySelector('#overviewWeather .weather-main'),c=document.querySelector('.overview-clock'),n=document.querySelector('.driving-fast .driving-route-time .overview-number-value'),u=document.querySelector('.driving-fast .driving-route-time .overview-number-unit');return !!t&&!!n&&!!u&&parseFloat(getComputedStyle(c).fontSize)===48&&parseFloat(getComputedStyle(t).fontSize)===48&&parseFloat(getComputedStyle(t.querySelector('.overview-number-value')).fontSize)===52&&parseFloat(getComputedStyle(n).fontSize)===36&&parseFloat(getComputedStyle(u).fontSize)===18&&Array.from(document.querySelectorAll('.driving-route-time')).every(x=>x.scrollWidth<=x.clientWidth+1)""")
+                assert js("""var t=document.querySelector('#overviewWeather .weather-main'),c=document.querySelector('.overview-clock'),n=document.querySelector('.driving-fast .driving-route-time .overview-number-value'),u=document.querySelector('.driving-fast .driving-route-time .overview-number-unit');return !!t&&!!n&&!!u&&parseFloat(getComputedStyle(c).fontSize)===48&&parseFloat(getComputedStyle(t).fontSize)===48&&parseFloat(getComputedStyle(t.querySelector('.overview-number-value')).fontSize)===60&&parseFloat(getComputedStyle(n).fontSize)===40&&parseFloat(getComputedStyle(u).fontSize)===18&&Array.from(document.querySelectorAll('.driving-route-time')).every(x=>x.scrollWidth<=x.clientWidth+1)&&Array.from(document.querySelectorAll('.driving-route-row:not(.driving-fast) .overview-number-value')).every(x=>parseFloat(getComputedStyle(x).fontSize)===28)""")
                 if visual:
                     os.makedirs(visual,exist_ok=True)
                     with open(os.path.join(visual,"overview-768x640.png"),"wb") as f:
@@ -785,9 +785,10 @@ def main():
                 assert overview_bus_geometry("预计")==[139,139,10]
                 bus_type_metrics="""return Array.from(document.querySelectorAll('.overview-bus-eta')).map(x=>({text:x.textContent,font:parseFloat(getComputedStyle(x).fontSize),numbers:x.querySelectorAll('.overview-number-value').length,scroll:[x.scrollWidth,x.scrollHeight],box:[x.clientWidth,x.clientHeight]}))"""
                 values=js(bus_type_metrics)
-                assert len(values)==2 and [v["font"] for v in values]==[48,40] and all(v["numbers"]==1 and all(s<=b+1 for s,b in zip(v["scroll"],v["box"])) for v in values), values
+                assert len(values)==2 and [v["font"] for v in values]==[54,46] and all(v["numbers"]==1 and all(s<=b+1 for s,b in zip(v["scroll"],v["box"])) for v in values), values
                 bus.poller.last=replace(live_snapshot,status="stale")
                 assert overview_bus_geometry("数据未更新")==[139,139,10]
+                assert [v["font"] for v in js(bus_type_metrics)]==[32,28]
                 wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.clearDeviceMetricsOverride","params":{}})
                 wd("/session/"+sid+"/window/rect", {"width":320,"height":640})
                 # Exercise the real text-measurement path with fictional long names.

@@ -696,7 +696,9 @@ function renderDrivingGroups(root,v,limit,summary){
           var route=append(list,"div","","driving-route-row"+(i===0?" driving-fast":""));
           append(route,"span",String(i+1),"driving-route-number");
           var duration=drivingDuration(r.seconds);
-          overviewNumberText(append(route,"span","","driving-route-time"+(duration.indexOf("小时")>=0?" overview-long-duration":"")),duration,true);
+          var routeTime=append(route,"span","","driving-route-time");
+          if(duration.indexOf("小时")>=0)routeTime.setAttribute("data-long-duration","true");
+          overviewNumberText(routeTime,duration,true);
           append(route,"span",(r.meters/1000).toFixed(1)+"km","driving-route-distance");
         }else{
           var text=(i+1)+"  "+drivingDuration(r.seconds);
