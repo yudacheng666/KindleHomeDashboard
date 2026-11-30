@@ -397,6 +397,30 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
   .overview-page .task-row,.overview-page .overview-menu .menu-meal{font-size:28px;line-height:1.2}
   .overview-page .overview-task-marker .overview-task-circle,.overview-task-inactive{font-size:28px}
 }
+</style>
+<style id="overviewKeyTypography">
+/* Third pass: only primary weather, bus and driving information.
+   Keep header height, fixed bus budget, route rows and home fonts unchanged. */
+@media(min-width:421px){
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-number-value{font-size:40px;line-height:0}
+  .overview-bus-eta{height:42px;line-height:42px}
+  .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:38px}
+  .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:32px}
+  .overview-driving-card .driving-route-time:not(.overview-long-duration) .overview-number-value{font-size:28px}
+  .overview-driving-card .driving-fast .driving-route-time:not(.overview-long-duration) .overview-number-value{font-size:32px}
+}
+@media(min-width:560px) and (min-height:550px){
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-number-value{font-size:52px}
+  .overview-bus-eta{height:50px;line-height:50px}
+  .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:48px}
+  .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:40px}
+  /* Preserve the smaller sizes when a visible status consumes part of the budget. */
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta{height:34px;line-height:34px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:32px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:28px}
+  .overview-driving-card .driving-route-time:not(.overview-long-duration) .overview-number-value{font-size:32px}
+  .overview-driving-card .driving-fast .driving-route-time:not(.overview-long-duration) .overview-number-value{font-size:36px}
+}
 </style></head>
 <body><div id="login"><h1>家庭看板</h1><p>公交与家庭统一展示原型 · 本地网络</p><label for="token">只读访问令牌</label><input id="token" type="password" maxlength="128" autocomplete="off"><button id="connect" type="button">连接</button></div>
 <p id="status" class="status" role="status"></p>
