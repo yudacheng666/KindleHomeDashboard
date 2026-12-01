@@ -924,20 +924,24 @@ function fitOverviewFastestType(){
   if(!root||!root.querySelectorAll||!window.getComputedStyle)return;
   var rows=root.querySelectorAll(".driving-fast.driving-route-row");
   for(var i=0;i<rows.length;i++){
-    var row=rows[i],time=row.querySelector(".driving-route-time"),n=time&&time.querySelector(".overview-number-value");
-    if(!n||!n.style||!row.clientHeight)continue;
-    var longDuration=time.getAttribute("data-long-duration")==="true";
-    n.style.fontSize="";
-    var size=parseFloat(window.getComputedStyle(n).fontSize),tallPortrait=wideOverview()&&window.innerHeight>=800,floor=wideOverview()?(longDuration?(tallPortrait?34:28):(tallPortrait?38:32)):(longDuration?26:28);
+    var row=rows[i],time=row.querySelector(".driving-route-time"),numbers=time&&time.querySelectorAll(".overview-number-value");
+    if(!numbers||!numbers.length||!row.clientHeight)continue;
+    var longDuration=time.getAttribute("data-long-duration")==="true",size=Infinity;
+    for(var j=0;j<numbers.length;j++){
+      numbers[j].style.fontSize="";
+      size=Math.min(size,parseFloat(window.getComputedStyle(numbers[j]).fontSize));
+    }
+    var tallPortrait=wideOverview()&&window.innerHeight>=800,floor=wideOverview()?(longDuration?(tallPortrait?34:28):(tallPortrait?38:32)):(longDuration?26:28);
     if(size<=floor)continue;
-    // Compare against the previously published geometry. Never let a larger
-    // glyph expand its line or introduce scrollable overflow.
-    n.style.fontSize=floor+"px";
+    function setNumberSize(px){for(var k=0;k<numbers.length;k++)numbers[k].style.fontSize=px+"px";}
+    // Long durations contain multiple numeric fragments; size them together
+    // so the second number cannot protrude beyond the route row.
+    setNumberSize(floor);
     var baseHeight=row.clientHeight;
     for(var candidate=size;candidate>floor;candidate-=2){
-      n.style.fontSize=candidate+"px";
+      setNumberSize(candidate);
       if(row.clientHeight<=baseHeight+1&&row.scrollHeight<=row.clientHeight+2&&time.scrollWidth<=time.clientWidth+1)break;
-      n.style.fontSize=floor+"px";
+      setNumberSize(floor);
     }
   }
 }
