@@ -461,6 +461,13 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
 }
 </style><style id="overviewKpw2Readability">
 /* KPW2 real-device feedback: keep temperature components aligned and readable. */
+/* A zero-height inline font box leaves Chinese and numeric ink outside the
+   route row. Size the real inline boxes, including secondary rows, without
+   changing their font sizes. */
+@media(min-width:421px){
+  .overview-driving-card .driving-route-time .overview-number-value{display:inline-block;font-family:Arial,sans-serif;line-height:1;vertical-align:middle}
+  .overview-driving-card .driving-route-time .overview-number-unit{display:inline-block;line-height:1.25;vertical-align:middle}
+}
 #overviewWeather .weather-main{display:table;table-layout:auto;width:100%;height:48px;min-height:48px;box-sizing:border-box;padding:0;border:0;line-height:48px;overflow:hidden;text-align:left;white-space:normal}
 #overviewWeather .overview-weather-temperature{display:table-cell;width:1%;padding-right:8px;white-space:nowrap;vertical-align:middle}
 #overviewWeather .overview-weather-value{display:inline-block;font-size:40px;line-height:1;vertical-align:middle;font-weight:bold;font-family:Arial,sans-serif}
