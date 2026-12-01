@@ -938,25 +938,49 @@ function fitOverviewFastestType(){
     }
   }
 }
+function fitOverviewHeroWidth(){
+  if(!window.getComputedStyle)return;
+  var clock=overviewRoots.clock,bus=overviewRoots.bus,weather=overviewRoots.weather;
+  if(!clock||!clock.getBoundingClientRect||!bus||!bus.querySelectorAll)return;
+  function fit(number,line,floor,checkHeight){
+    if(!number||!line||!line.clientWidth)return;
+    number.style.fontSize="";
+    var size=parseFloat(window.getComputedStyle(number).fontSize);
+    while(size>floor&&(line.scrollWidth>line.clientWidth+1||(checkHeight&&line.scrollHeight>line.clientHeight+1))){
+      size=Math.max(floor,size-2);number.style.fontSize=size+"px";
+    }
+  }
+  fit(clock,clock,24,false);
+  var temp=weather&&weather.querySelector(".weather-main");
+  if(temp&&temp.getAttribute("data-compact")!=="true")fit(temp.querySelector(".overview-number-value"),temp,24,false);
+  var etas=bus.querySelectorAll(".overview-bus-eta:not(.overview-bus-state)");
+  for(var i=0;i<etas.length;i++)fit(etas[i].querySelector(".overview-number-value"),etas[i],20,true);
+}
 function fitOverviewViewport(){
   fitOverviewBusHeading();
   fitOverviewWeatherType();
+  fitOverviewHeroWidth();
   fitOverviewFastestType();
   if(settingsOpen)updateViewportInfo();
   var c=el("displayContent"),d=overviewRoots.driving,h=overviewRoots.home;
   if(!d||!h||!d.style||!h.style||!c.clientHeight||!c.getBoundingClientRect)return;
   // Allocate map height using the actual remaining viewport and both route lists.
-  // Keep at least 100px for the household headings/lists whenever possible.
-  // Only portrait wide viewports use this profile; other sizes keep existing CSS.
+  // The larger header/bus take priority. Reserve at least 52px for
+  // the compact household headings and scrollable lists where possible.
   var maps=d.querySelectorAll?d.querySelectorAll(".overview-driving-map"):[];
   if(maps.length){
     var mapHeight="";
     if(wideOverview()){
       var current=maps[0].getBoundingClientRect().height;
       var overhead=d.getBoundingClientRect().height-current;
-      var available=c.getBoundingClientRect().bottom-9-d.getBoundingClientRect().top-overhead-100;
+      var sheet=el("overviewKeyTypography"),expanded=!sheet.sheet||!sheet.sheet.disabled;
+      var available=c.getBoundingClientRect().bottom-9-d.getBoundingClientRect().top-overhead-(expanded?52:100);
       var width=maps[0].clientWidth;
       if(width)mapHeight=Math.max(60,Math.floor(Math.min(width*0.62,240,available)))+"px";
+    }else if(window.innerWidth>420){
+      var oldHeight=maps[0].getBoundingClientRect().height,extra=d.getBoundingClientRect().height-oldHeight;
+      var room=c.getBoundingClientRect().bottom-9-d.getBoundingClientRect().top-extra-52;
+      if(room<140)mapHeight=Math.max(60,Math.floor(room))+"px";
     }
     for(var i=0;i<maps.length;i++){
       if(maps[i].style.height!==mapHeight)maps[i].style.height=mapHeight;
