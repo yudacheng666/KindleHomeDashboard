@@ -1045,7 +1045,7 @@ function renderOverviewWeather(){
     weather.setAttribute("aria-label",label);
     clear(weather);
     var temperature=append(weather,"span","","overview-weather-temperature");
-    append(temperature,"span",weatherNum(c.data.temp,""),"overview-weather-value");
+    append(temperature,"span",weatherNum(c.data.temp,""),"overview-weather-value overview-number-value");
     append(temperature,"span","°","overview-weather-degree");
     append(weather,"span",c.data.text||"","overview-weather-condition");
     append(line,"span","体感 "+weatherNum(c.data.feels,"°")+" · 湿度 "+weatherNum(c.data.humidity,"%"),"weather-summary");

@@ -470,21 +470,24 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
 #overviewWeather .weather-main[data-compact="true"] .overview-weather-degree,
 #overviewWeather .weather-main[data-compact="true"] .overview-weather-condition{font-size:16px}
 @media(min-width:560px) and (min-height:550px){
-  #overviewWeather .weather-main{height:64px;min-height:64px;line-height:64px}
-  #overviewWeather .overview-weather-value{font-size:64px}
-  #overviewWeather .overview-weather-degree,#overviewWeather .overview-weather-condition{font-size:24px}
+  #overviewWeather .weather-main{height:64.6px;min-height:64.6px;line-height:64.6px}
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-value{font-size:64px}
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-degree,
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-condition{font-size:24px}
   #overviewWeather .weather-main[data-compact="true"] .overview-weather-value{font-size:48px}
   #overviewWeather .weather-main[data-compact="true"] .overview-weather-degree,
   #overviewWeather .weather-main[data-compact="true"] .overview-weather-condition{font-size:20px}
-  /* The first vehicle is the primary arrival; stale and imminent states share this scale. */
+  /* Long durations used to fall back to 32px; retain a width-fit floor. */
+  .overview-driving-card .driving-fast .driving-route-time[data-long-duration="true"] .overview-number-value{font-size:36px}
+}
+/* The first vehicle is primary; apply the larger state only on the tall
+   portrait viewport used by the KPW2 browser, without changing compact previews. */
+@media(min-width:560px) and (min-height:800px){
   .overview-bus-slots .overview-bus-slot:first-child .overview-bus-state{font-size:36px;line-height:1.1}
   .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta{height:42px;line-height:42px}
   .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:36px}
   .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:inherit;line-height:inherit}
   .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{font-size:24px}
-  /* Long durations used to fall back to 32px; give the fastest route a stronger
-     size while retaining a width-fit floor for strings such as 1小时5分钟. */
-  .overview-driving-card .driving-fast .driving-route-time[data-long-duration="true"] .overview-number-value{font-size:36px}
 }
 @media(min-width:421px) and (max-width:559px){
   #overviewWeather .weather-main{height:48px;min-height:48px;line-height:48px}
