@@ -1036,7 +1036,7 @@ function renderOverviewWeather(){
   if(key===overviewKeys.weather)return;
   overviewKeys.weather=key;clear(root);
   var line=append(root,"div","","overview-weather-line"),label=v.status==="disabled"?"天气未启用":v.status==="storage_error"?"天气配置或限额异常":c&&c.status==="available"?weatherNum(c.data.temp,"°")+"　"+c.data.text:"当前天气暂不可用";
-  var weather=overviewLink(line,label,function(){switchMode("weather");});
+  var weather=overviewLink(line,c&&c.status==="available"&&v.status!=="disabled"&&v.status!=="storage_error"?"":label,function(){switchMode("weather");});
   weather.className=c&&c.status==="available"&&v.status!=="disabled"&&v.status!=="storage_error"?"weather-main":"overview-weather-status";
   weather.title="天气详情";
   if(weather.className==="weather-main"){
