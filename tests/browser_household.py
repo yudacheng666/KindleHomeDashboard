@@ -895,7 +895,7 @@ def main():
                   var expectedSide=Math.round((117-(758/212*25.4))/2*p),expectedTop=Math.round(19*p);
                   return f.contentWindow.innerWidth===758&&f.contentWindow.innerHeight===897
                     && s.clientWidth===758&&s.clientHeight===1024
-                    && bar.clientHeight===127&&status.clientHeight===32&&row.clientHeight===95
+                    && bar.offsetHeight===127&&status.offsetHeight===32&&row.offsetHeight===95
                     && row.querySelectorAll('.admin-preview-native-key').length===5
                     && !!row.querySelector('.admin-preview-native-address')
                     && f.style.left==='0px'&&f.style.top==='127px'&&f.style.width==='758px'&&f.style.height==='897px'
