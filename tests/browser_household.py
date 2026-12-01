@@ -846,7 +846,7 @@ def main():
                 assert js("""return (function(){
                   var f=document.getElementById('previewFrame');
                   return document.getElementById('previewMode').value==='follow'
-                    && f.contentWindow.innerWidth===768 && f.contentWindow.innerHeight===640
+                    && f.contentWindow.innerWidth===758 && f.contentWindow.innerHeight===897
                     && !!f.contentDocument.querySelector('.task-complete')
                     && getComputedStyle(document.querySelector('.admin-preview-panel')).position==='sticky'
                     && getComputedStyle(document.getElementById('displaySettings')).display==='none';
@@ -886,27 +886,42 @@ def main():
                 assert js("return document.getElementById('previewMode').value==='bus' && document.getElementById('previewFrame').contentWindow.location.hash==='#bus' && document.getElementById('previewFrame').contentWindow.document.getElementById('busMode').className==='selected'")
                 js("var m=document.getElementById('previewMode');m.value='follow';m.onchange()")
                 wait(lambda:js("return document.getElementById('previewFrame').contentWindow.document.getElementById('heading').textContent==='待办清单'"))
-                # Viewport geometry remains the real CSS viewport, independent of the device bezel.
-                js("document.getElementById('previewWidth').value='1'")
-                click("previewApply")
-                assert text_in("previewFeedback","请输入有效")
-                js("document.getElementById('previewWidth').value='420';document.getElementById('previewHeight').value='560'")
-                click("previewApply");click("previewOne")
-                wait(lambda:js("var f=document.getElementById('previewFrame');return f.contentWindow.innerWidth===420&&f.contentWindow.innerHeight===560"))
-                assert js("var f=document.getElementById('previewFrame');return f.style.width==='420px'&&f.style.height==='560px'&&f.getBoundingClientRect().width===420&&f.getBoundingClientRect().height===560")
-                js("var f=document.getElementById('previewFrame');window.testPreview=f;window.testPreviewFont=f.contentWindow.getComputedStyle(f.contentDocument.body).font")
+                # KPW2 hardware geometry: 758x1024 screen, 758x897 browser viewport,
+                # 127px combined native chrome, four 4px page-content margins.
+                kpw2_geometry="""return (function(){
+                  var f=document.getElementById('previewFrame'),s=document.getElementById('previewScreen'),d=document.getElementById('previewDevice'),bar=document.getElementById('previewNativeToolbar');
+                  var status=bar.querySelector('.admin-preview-native-status'),row=bar.querySelector('.admin-preview-native-toolbar'),r=f.getBoundingClientRect();
+                  var p=212/25.4,expectedW=Math.round(117*p),expectedH=Math.round(169*p);
+                  var expectedSide=Math.round((117-(758/212*25.4))/2*p),expectedTop=Math.round(19*p);
+                  return f.contentWindow.innerWidth===758&&f.contentWindow.innerHeight===897
+                    && s.clientWidth===758&&s.clientHeight===1024
+                    && bar.offsetHeight===127&&status.offsetHeight===32&&row.offsetHeight===95
+                    && row.querySelectorAll('.admin-preview-native-key').length===5
+                    && !!row.querySelector('.admin-preview-native-address')
+                    && f.style.left==='0px'&&f.style.top==='127px'&&f.style.width==='758px'&&f.style.height==='897px'
+                    && Math.abs(r.left-s.getBoundingClientRect().left)<1
+                    && Math.abs(r.top-s.getBoundingClientRect().top-127*(s.getBoundingClientRect().width/758))<1
+                    && d.style.width===expectedW+'px'&&d.style.height===expectedH+'px'
+                    && s.style.left===expectedSide+'px'&&s.style.top===expectedTop+'px'
+                    && f.contentWindow.getComputedStyle(f.contentDocument.body).padding==='4px'
+                    && document.getElementById('previewDimensions').textContent.indexOf('758 × 897')>=0;
+                })()"""
+                assert js(kpw2_geometry)
+                wait(lambda:js("var c=document.getElementById('previewFrame').contentDocument.getElementById('displayContent');return c&&c.scrollHeight<=c.clientHeight+1"))
+                if visual:
+                    with open(os.path.join(visual,"overview-admin-kpw2.png"),"wb") as f:
+                        f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
+                # Raw webpage mode removes only the native chrome and physical bezel.
                 click("previewAppearance")
-                assert js("var f=document.getElementById('previewFrame');return f===window.testPreview&&f.contentWindow.innerWidth===420&&f.contentWindow.innerHeight===560&&getComputedStyle(f).filter==='none'&&f.contentWindow.getComputedStyle(f.contentDocument.body).font===window.testPreviewFont")
-                click("previewAppearance");click("previewFit")
-                js("document.getElementById('previewWidth').value='600';document.getElementById('previewHeight').value='800'")
-                click("previewApply")
-                wait(lambda:js("var f=document.getElementById('previewFrame');return f.contentWindow.innerWidth===600&&f.contentWindow.innerHeight===800"))
-                assert js("var f=document.getElementById('previewFrame'),a=f.getBoundingClientRect();return Math.abs(a.width/a.height-.75)<.001&&a.width<600")
+                assert js("var f=document.getElementById('previewFrame');return f.contentWindow.innerWidth===758&&f.contentWindow.innerHeight===1024&&document.getElementById('previewNativeToolbar').style.display==='none'&&f.style.top==='0px'&&f.style.height==='1024px'&& !document.getElementById('previewDevice').classList.contains('device-bezel')")
+                click("previewAppearance")
+                assert js(kpw2_geometry)
                 click("previewOne")
-                assert js("var f=document.getElementById('previewFrame');return f.getBoundingClientRect().width===600&&f.getBoundingClientRect().height===800")
+                assert js("return document.getElementById('previewDevice').style.transform==='scale(1)'&&document.getElementById('previewOne').getAttribute('aria-pressed')==='true'")
+                click("previewFit")
+                assert js("return document.getElementById('previewFit').getAttribute('aria-pressed')==='true'")
                 click("previewDefaults")
-                wait(lambda:js("var f=document.getElementById('previewFrame');return f.contentWindow.innerWidth===768&&f.contentWindow.innerHeight===640"))
-                assert js("return document.getElementById('previewMode').value==='follow'&&document.getElementById('previewWidth').value==='768'&&document.getElementById('previewHeight').value==='640'&&document.getElementById('previewFit').getAttribute('aria-pressed')==='true'&&document.getElementById('previewDevice').classList.contains('device-bezel')")
+                assert js("return document.getElementById('previewMode').value==='follow'&&document.getElementById('previewFit').getAttribute('aria-pressed')==='true'&&document.getElementById('previewDevice').classList.contains('device-bezel')&&document.getElementById('previewFrame').contentWindow.innerWidth===758&&document.getElementById('previewFrame').contentWindow.innerHeight===897")
                 # Module routes all keep the same persistent preview and select their matching display.
                 go_admin("/admin/weather")
                 wait(lambda:text_in("weatherSettingStatus","已读取"))

@@ -62,17 +62,24 @@ var preview=make(workspace,"aside",null,"admin-preview-panel");make(preview,"h2"
 var controls=make(preview,"div",null,"admin-preview-controls");
 var modeLabel=make(controls,"label","预览内容"),mode=make(modeLabel,"select");mode.id="previewMode";
 [["follow","跟随模块"],["overview","综合展示"],["bus","公交"],["weather","天气"],["driving","驾驶"],["tasks","待办"],["posters","海报"],["menus","菜单"]].forEach(function(p){var o=make(mode,"option",p[1]);o.value=p[0];});
-function field(label,id,value,min,max){var l=make(controls,"label",label),n=make(l,"input");n.id=id;n.type="number";n.min=min;n.max=max;n.step="1";n.value=value;return n;}
-make(preview,"p","预览尺寸是网页可视区，不是屏幕分辨率。请在 Kindle 设置 → 系统信息读取可视宽高后输入；默认仅为估计，未校准。","admin-preview-error");
-var width=field("宽度（CSS px）","previewWidth",768,240,1600),height=field("高度（CSS px）","previewHeight",640,240,2400);
-var actions=make(preview,"div",null,"admin-preview-actions"),fit=true,device=true,frame=null,w=768,h=640,follow=true;
+var KPW2={screenWidth:758,screenHeight:1024,viewportWidth:758,viewportHeight:897,chromeHeight:127,ppi:212,bodyWidthMm:117,bodyHeightMm:169,topBezelMm:19,pagePadding:4};
+var actions=make(preview,"div",null,"admin-preview-actions"),fit=true,device=true,frame=null,follow=true;
 var fitButton=button(actions,"适应区域",function(){fit=true;resize();},"primary"),oneButton=button(actions,"原始 1:1",function(){fit=false;resize();});fitButton.id="previewFit";oneButton.id="previewOne";
-var appearance=button(actions,"设备外观",function(){device=!device;resize();}),defaults=button(actions,"恢复默认",function(){width.value="768";height.value="640";w=768;h=640;feedback.textContent="";mode.value="follow";follow=true;fit=true;device=true;loadFrame(moduleMode());resize();});appearance.id="previewAppearance";defaults.id="previewDefaults";
-var apply=button(actions,"应用尺寸",function(){var nw=Number(width.value),nh=Number(height.value);if(!validSize(nw,nh))return;w=nw;h=nh;resize();});apply.id="previewApply";
-function validSize(nw,nh){if(!Number.isInteger(nw)||!Number.isInteger(nh)||nw<240||nw>1600||nh<240||nh>2400){feedback.textContent="请输入有效的整数视口尺寸。";return false;}feedback.textContent="";return true;}
+var appearance=button(actions,"未越狱外观",function(){device=!device;resize();}),defaults=button(actions,"恢复默认",function(){mode.value="follow";follow=true;fit=true;device=true;feedback.textContent="";loadFrame(moduleMode());resize();});appearance.id="previewAppearance";defaults.id="previewDefaults";
+var dimensions=make(preview,"p","KPW2 · 整屏 758 × 1024 px · 网页 758 × 897 px · 原生顶部区域 127 px · 页面四周留白 4 px","admin-muted");dimensions.id="previewDimensions";
 var feedback=make(preview,"p","","admin-preview-error");feedback.id="previewFeedback";feedback.setAttribute("role","status");
 var stage=make(preview,"div",null,"admin-preview-stage"),wrap=make(stage,"div",null,"admin-preview-wrap"),shellDevice=make(wrap,"div",null,"admin-preview-device"),screen=make(shellDevice,"div",null,"admin-preview-screen"),brandMark=make(shellDevice,"span","kindle","admin-preview-brand");
 stage.id="previewStage";shellDevice.id="previewDevice";screen.id="previewScreen";brandMark.setAttribute("aria-hidden","true");
+// KPW2 native browser chrome: exact combined 127px reservation; icons follow period photographs/manual.
+var nativeBar=make(screen,"div",null,"admin-preview-native");nativeBar.id="previewNativeToolbar";nativeBar.setAttribute("aria-hidden","true");
+var nativeStatus=make(nativeBar,"div",null,"admin-preview-native-status");make(nativeStatus,"span","家庭看板","admin-preview-native-title");
+var nativeStatusRight=make(nativeStatus,"div",null,"admin-preview-native-status-right");
+make(nativeStatusRight,"span","Wi-Fi","admin-preview-native-wifi");make(nativeStatusRight,"span","▰","admin-preview-native-battery");make(nativeStatusRight,"span","12:00","admin-preview-native-clock");
+var nativeToolbar=make(nativeBar,"div",null,"admin-preview-native-toolbar");
+function nativeKey(glyph,label){var n=make(nativeToolbar,"span",glyph,"admin-preview-native-key");n.title=label;n.setAttribute("aria-hidden","true");return n;}
+nativeKey("⌂","主页");nativeKey("‹","返回");nativeKey("›","前进");nativeKey("☼","亮度");
+var nativeAddress=make(nativeToolbar,"div",null,"admin-preview-native-address");make(nativeAddress,"span","http://","admin-preview-native-scheme");make(nativeAddress,"span","家庭看板","admin-preview-native-url");make(nativeAddress,"span","↻","admin-preview-native-refresh");
+nativeKey("⋮","菜单");
 frame=make(screen,"iframe");frame.id="previewFrame";frame.title="Kindle 实际展示交互预览";frame.setAttribute("referrerpolicy","no-referrer");
 function moduleMode(){
  if(path==="/admin/bus")return "bus";if(path==="/admin/weather")return "weather";if(path==="/admin/driving")return "driving";
@@ -100,14 +107,25 @@ function loadFrame(next){
 }
 function resize(){
  if(!frame)return;
- var edge=device?Math.round(Math.min(w,h)*0.055):0,bottom=device?Math.round(Math.min(w,h)*0.105):0,outerW=w+edge*2,outerH=h+edge+bottom;
- var scale=fit?Math.min(1,Math.max(1,stage.clientWidth-26)/outerW,Math.max(1,Math.min(720,window.innerHeight-245))/outerH):1;
+ var ppi=KPW2.ppi,pxPerMm=ppi/25.4;
+ var bodyW=Math.round(KPW2.bodyWidthMm*pxPerMm),bodyH=Math.round(KPW2.bodyHeightMm*pxPerMm);
+ var side=Math.round((KPW2.bodyWidthMm-(KPW2.screenWidth/ppi*25.4))/2*pxPerMm);
+ var top=Math.round(KPW2.topBezelMm*pxPerMm),bottom=bodyH-top-KPW2.screenHeight;
+ var outerW=device?bodyW:KPW2.screenWidth,outerH=device?bodyH:KPW2.screenHeight;
+ var screenW=KPW2.screenWidth,screenH=KPW2.screenHeight;
+ var pageH=device?KPW2.viewportHeight:KPW2.screenHeight,chromeH=device?KPW2.chromeHeight:0;
+ var screenLeft=device?side:0,screenTop=device?top:0;
+ var availableW=Math.max(1,stage.clientWidth-26),availableH=Math.max(1,Math.min(720,window.innerHeight-245));
+ var scale=fit?Math.min(1,availableW/outerW,availableH/outerH):1;
+ dimensions.textContent=device?"KPW2 / DP75SDI · 整屏 758 × 1024 px · 网页 758 × 897 px · 原生顶部区域 127 px · 页面四周留白 4 px":"纯网页模式 · 758 × 1024 CSS px（不模拟原生浏览器）";
  shellDevice.className="admin-preview-device"+(device?" device-bezel":"");shellDevice.style.width=outerW+"px";shellDevice.style.height=outerH+"px";shellDevice.style.transform="scale("+scale+")";
- screen.style.left=edge+"px";screen.style.top=edge+"px";screen.style.width=w+"px";screen.style.height=h+"px";frame.style.width=w+"px";frame.style.height=h+"px";
- brandMark.style.bottom="0";brandMark.style.height=bottom+"px";brandMark.style.fontSize=Math.max(12,Math.round(edge*0.7))+"px";
+ screen.style.left=screenLeft+"px";screen.style.top=screenTop+"px";screen.style.width=screenW+"px";screen.style.height=screenH+"px";
+ nativeBar.style.display=device?"block":"none";nativeBar.style.left="0px";nativeBar.style.top="0px";nativeBar.style.width=screenW+"px";nativeBar.style.height=chromeH+"px";
+ frame.style.left="0px";frame.style.top=chromeH+"px";frame.style.width=KPW2.viewportWidth+"px";frame.style.height=pageH+"px";
+ brandMark.style.bottom="0";brandMark.style.height=bottom+"px";brandMark.style.fontSize=Math.max(20,Math.round(bottom*.17))+"px";
  wrap.style.width=(outerW*scale)+"px";wrap.style.height=(outerH*scale)+"px";
  fitButton.className=fit?"primary":"";oneButton.className=fit?"":"primary";fitButton.setAttribute("aria-pressed",String(fit));oneButton.setAttribute("aria-pressed",String(!fit));
- appearance.textContent=device?"设备外观":"原始画面";appearance.setAttribute("aria-pressed",String(device));
+ appearance.textContent=device?"未越狱外观":"纯网页";appearance.setAttribute("aria-pressed",String(device));
 }
 mode.onchange=function(){follow=mode.value==="follow";loadFrame(follow?moduleMode():mode.value);};
 var lastFollowMode=moduleMode();
@@ -120,6 +138,6 @@ if(window.addEventListener)window.addEventListener("message",function(event){
  if(event.data.type==="khd-admin-preview-auth-request")sendAuth();
  else if(event.data.type==="khd-preview-mode-change"&&!follow&&["overview","bus","weather","driving","tasks","posters","menus"].indexOf(event.data.mode)>=0){mode.value=event.data.mode;frame.setAttribute("src","/preview#"+event.data.mode);}
 },false);
-width.title=height.title="默认尺寸仅为示例，可按实际设备视口修改。";oneButton.title="网页 CSS 像素 1:1，非物理尺寸";appearance.title="通用外框与灰阶模拟，不对应特定实体型号";
+oneButton.title="按 KPW2 原始屏幕像素 1:1 显示完整设备，可能需要滚动预览区";appearance.title="切换 KPW2 未越狱浏览器界面与纯网页画面";
 loadFrame(moduleMode());resize();window.addEventListener("resize",resize);
 }());

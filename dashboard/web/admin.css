@@ -82,7 +82,7 @@ body.desktop-admin{margin:0;max-width:none;padding:0;background:#f5f7fb;color:#1
 .desktop-admin .admin-work-main>.admin-banner h1{font-size:25px;margin:0 0 12px}
 .desktop-admin .admin-preview-panel{position:sticky;top:0;align-self:start;min-width:0;height:100%;max-height:100%;overflow:auto;background:#fff;border:1px solid #e0e6ef;border-radius:11px;padding:14px;box-shadow:0 2px 8px rgba(26,48,80,.035)}
 .desktop-admin .admin-preview-panel>h2{font-size:18px;margin:0 0 10px}
-.desktop-admin .admin-preview-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.desktop-admin .admin-preview-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:8px 0}
 .desktop-admin .admin-preview-controls label{min-width:0;font-size:12px;color:#57657b}
 .desktop-admin .admin-preview-controls input,.desktop-admin .admin-preview-controls select{width:100%;font-size:13px;min-height:34px;padding:5px 7px}
 .desktop-admin .admin-preview-actions{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 10px}
@@ -120,3 +120,12 @@ body.desktop-admin{margin:0;max-width:none;padding:0;background:#f5f7fb;color:#1
 .desktop-admin .admin-work-main .admin-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:1120px){.desktop-admin .admin-work-main .admin-split{grid-template-columns:minmax(0,1fr)}.desktop-admin .admin-work-main .admin-status-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:450px){.desktop-admin .admin-work-main .admin-module-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Kindle Paperwhite 2 (DP75SDI) native browser chrome, 127px total. */
+.admin-preview-native{position:absolute;box-sizing:border-box;background:#fff;color:#111;border-bottom:1px solid #333;font-family:Arial,sans-serif;pointer-events:none;user-select:none}
+.admin-preview-native-status{height:32px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #aaa;font-size:15px;line-height:1}
+.admin-preview-native-status-right{display:flex;align-items:center;gap:13px;font-size:14px}
+.admin-preview-native-toolbar{height:95px;box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:0 7px;border-bottom:2px solid #333}
+.admin-preview-native-key{flex:0 0 58px;height:68px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px solid #888;background:#fff;font-size:42px;line-height:1}
+.admin-preview-native-address{height:56px;min-width:0;flex:1;box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:0 10px;border:1px solid #777;font-size:20px;line-height:1}
+.admin-preview-native-scheme{white-space:nowrap;color:#333}.admin-preview-native-url{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.admin-preview-native-refresh{flex:0 0 30px;text-align:center;font-size:25px}
