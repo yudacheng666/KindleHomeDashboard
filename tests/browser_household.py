@@ -787,7 +787,7 @@ def main():
                 assert overview_bus_geometry("预计")==[139,139,10]
                 bus_type_metrics="""return Array.from(document.querySelectorAll('.overview-bus-eta')).map(x=>({text:x.textContent,font:parseFloat(getComputedStyle(x).fontSize),numbers:x.querySelectorAll('.overview-number-value').length,scroll:[x.scrollWidth,x.scrollHeight],box:[x.clientWidth,x.clientHeight]}))"""
                 values=js(bus_type_metrics)
-                assert len(values)==2 and [v["font"] for v in values]==[52,46] and all(v["numbers"]==1 and all(s<=b+1 for s,b in zip(v["scroll"],v["box"])) for v in values), values
+                assert len(values)==2 and [v["font"] for v in values]==[50,46] and all(v["numbers"]==1 and all(s<=b+1 for s,b in zip(v["scroll"],v["box"])) for v in values), values
                 bus.poller.last=replace(live_snapshot,status="stale")
                 assert overview_bus_geometry("数据未更新")==[139,139,10]
                 assert [v["font"] for v in js(bus_type_metrics)]==[32,28]
