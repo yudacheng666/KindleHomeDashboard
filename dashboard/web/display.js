@@ -926,10 +926,15 @@ function fitOverviewFastestType(){
     if(!n||!n.style||!row.clientHeight||time.getAttribute("data-long-duration")==="true")continue;
     n.style.fontSize="";
     var size=parseFloat(window.getComputedStyle(n).fontSize),floor=wideOverview()?32:28;
-    // Keep the approved route row and map geometry; reduce only the enlarged
-    // number if the actual browser's font metrics exceed the existing row.
-    while(size>floor&&(row.scrollHeight>row.clientHeight+2||time.scrollWidth>time.clientWidth+1)){
-      size=Math.max(floor,size-2);n.style.fontSize=size+"px";
+    if(size<=floor)continue;
+    // Compare against the previously published geometry. Never let a larger
+    // glyph expand its line or introduce scrollable overflow.
+    n.style.fontSize=floor+"px";
+    var baseHeight=row.clientHeight;
+    for(var candidate=size;candidate>floor;candidate-=2){
+      n.style.fontSize=candidate+"px";
+      if(row.clientHeight<=baseHeight+1&&row.scrollHeight<=row.clientHeight+2&&time.scrollWidth<=time.clientWidth+1)break;
+      n.style.fontSize=floor+"px";
     }
   }
 }

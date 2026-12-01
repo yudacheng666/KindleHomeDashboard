@@ -399,6 +399,7 @@ def main():
                   })""")
                 assert not text_in("body","已知拥堵") and not text_in("body","路况未知")
                 assert js("return Array.from(document.querySelectorAll('#body .overview-driving-routes')).every(function(n){return /km/.test(n.textContent)&&/分钟/.test(n.textContent);})")
+                print("Initial overview geometry:",js("""return {viewport:[innerWidth,innerHeight],cards:Array.from(document.querySelectorAll('#body .overview-driving-card')).map(n=>n.getBoundingClientRect().toJSON()),maps:Array.from(document.querySelectorAll('#body .overview-driving-map')).map(n=>({rect:n.getBoundingClientRect().toJSON(),heading:n.parentNode.parentNode.querySelector('h2').getBoundingClientRect().toJSON()})),rows:Array.from(document.querySelectorAll('#body .driving-route-row')).map(n=>({text:n.textContent,height:n.clientHeight,scroll:n.scrollHeight,font:getComputedStyle(n).fontSize,numbers:Array.from(n.querySelectorAll('.overview-number-value')).map(x=>getComputedStyle(x).fontSize)}))}"""),flush=True)
                 assert js("""return (function(){
                   var cards=document.querySelectorAll('#body .overview-driving-card'),maps=document.querySelectorAll('#body .overview-driving-map'),rows=document.querySelectorAll('#body .driving-route-row');
                   if(cards.length!==2||maps.length!==2||rows.length!==6)return false;
