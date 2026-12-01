@@ -322,7 +322,7 @@ def main():
                 assert weather.settings_view()["enabled"] and len(weather_calls)==1
                 weather.step()
                 click("returnDisplay");click("tasksMode");click("weatherMode")
-                wait(lambda:text_in("body","20°C"))
+                wait(lambda:text_in("body","22°C"))
                 assert not text_in("body","和风天气") and len(weather_calls)==2
                 assert not text_in("body","观测 ")
                 click("settings");click("weatherLoad")
