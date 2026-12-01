@@ -64,12 +64,13 @@ var modeLabel=make(controls,"label","预览内容"),mode=make(modeLabel,"select"
 [["follow","跟随模块"],["overview","综合展示"],["bus","公交"],["weather","天气"],["driving","驾驶"],["tasks","待办"],["posters","海报"],["menus","菜单"]].forEach(function(p){var o=make(mode,"option",p[1]);o.value=p[0];});
 function field(label,id,value,min,max){var l=make(controls,"label",label),n=make(l,"input");n.id=id;n.type="number";n.min=min;n.max=max;n.step="1";n.value=value;return n;}
 // Portrait is the default. Optional calibration is local to this browser.
-var DEFAULT_W=600,DEFAULT_H=800,dimensionKey="khd-preview-viewport-v2";
+// Approximate 600x800 screen: 12px page margins, 64px native toolbar.
+var DEFAULT_W=576,DEFAULT_H=712,dimensionKey="khd-preview-viewport-v3";
 function sizeOK(w,h){return Number.isInteger(w)&&Number.isInteger(h)&&w>=240&&w<=1600&&h>=240&&h<=2400;}
 function readDimensions(){try{var v=JSON.parse(localStorage.getItem(dimensionKey));if(v&&sizeOK(v.w,v.h))return v;}catch(e){}return null;}
 var saved=readDimensions();
-make(preview,"p","默认使用竖屏比例，自动等比例缩放，无需设置。预览为同一网页的模拟效果，未与实体 Kindle 校准。","admin-muted");
-var width=field("宽度（CSS px）","previewWidth",saved?saved.w:DEFAULT_W,240,1600),height=field("高度（CSS px）","previewHeight",saved?saved.h:DEFAULT_H,240,2400);
+make(preview,"p","默认模拟未越狱 Kindle：顶部系统工具栏、四周留白及实际网页，整屏等比例缩放。工具栏与留白为估计，非实机测量。","admin-muted");
+var width=field("网页宽度","previewWidth",saved?saved.w:DEFAULT_W,240,1600),height=field("网页高度","previewHeight",saved?saved.h:DEFAULT_H,240,2400);
 var actions=make(preview,"div",null,"admin-preview-actions"),fit=true,device=true,frame=null,w=saved?saved.w:DEFAULT_W,h=saved?saved.h:DEFAULT_H,follow=true;
 var fitButton=button(actions,"适应区域",function(){fit=true;resize();},"primary"),oneButton=button(actions,"原始 1:1",function(){fit=false;resize();});fitButton.id="previewFit";oneButton.id="previewOne";
 var appearance=button(actions,"设备外观",function(){device=!device;resize();}),defaults=button(actions,"恢复默认",function(){try{localStorage.removeItem(dimensionKey);}catch(e){}saved=null;width.value=String(DEFAULT_W);height.value=String(DEFAULT_H);w=DEFAULT_W;h=DEFAULT_H;feedback.textContent="";mode.value="follow";follow=true;fit=true;device=true;loadFrame(moduleMode());resize();});appearance.id="previewAppearance";defaults.id="previewDefaults";
@@ -79,6 +80,9 @@ var dimensions=make(preview,"p","","admin-muted");dimensions.id="previewDimensio
 var feedback=make(preview,"p","","admin-preview-error");feedback.id="previewFeedback";feedback.setAttribute("role","status");
 var stage=make(preview,"div",null,"admin-preview-stage"),wrap=make(stage,"div",null,"admin-preview-wrap"),shellDevice=make(wrap,"div",null,"admin-preview-device"),screen=make(shellDevice,"div",null,"admin-preview-screen"),brandMark=make(shellDevice,"span","kindle","admin-preview-brand");
 stage.id="previewStage";shellDevice.id="previewDevice";screen.id="previewScreen";brandMark.setAttribute("aria-hidden","true");
+// Native browser controls are a static visual reference, not app navigation.
+var nativeBar=make(screen,"div",null,"admin-preview-native");nativeBar.id="previewNativeToolbar";nativeBar.setAttribute("aria-hidden","true");
+[["‹","返回"],["›","前进"],["↻","刷新"],["⌂","主页"],["⋮","菜单"]].forEach(function(p){var cell=make(nativeBar,"span",p[0],"admin-preview-native-key");cell.title=p[1]+"（示意）";});
 frame=make(screen,"iframe");frame.id="previewFrame";frame.title="Kindle 实际展示交互预览";frame.setAttribute("referrerpolicy","no-referrer");
 function moduleMode(){
  if(path==="/admin/bus")return "bus";if(path==="/admin/weather")return "weather";if(path==="/admin/driving")return "driving";
@@ -106,15 +110,18 @@ function loadFrame(next){
 }
 function resize(){
  if(!frame)return;
- dimensions.textContent=(saved?"自定义":"默认竖屏示例")+"："+w+" × "+h+" CSS px"+(w>=h?"（横屏；与竖屏 Kindle 不同）":"");
- var edge=device?Math.round(Math.min(w,h)*0.055):0,bottom=device?Math.round(Math.min(w,h)*0.105):0,outerW=w+edge*2,outerH=h+edge+bottom;
+ var margin=device?Math.round(w/48):0,toolbar=device?Math.round(w/9):0,screenW=w+2*margin,screenH=h+2*margin+toolbar;
+ dimensions.textContent=(saved?"自定义":"默认竖屏示例")+"：网页 "+w+" × "+h+"；屏幕 "+screenW+" × "+screenH+"（估计）"+(screenW>=screenH?" · 横屏":"");
+ var edge=device?Math.round(Math.min(screenW,screenH)*0.055):0,bottom=device?Math.round(Math.min(screenW,screenH)*0.105):0,outerW=screenW+edge*2,outerH=screenH+edge+bottom;
  var scale=fit?Math.min(1,Math.max(1,stage.clientWidth-26)/outerW,Math.max(1,Math.min(720,window.innerHeight-245))/outerH):1;
  shellDevice.className="admin-preview-device"+(device?" device-bezel":"");shellDevice.style.width=outerW+"px";shellDevice.style.height=outerH+"px";shellDevice.style.transform="scale("+scale+")";
- screen.style.left=edge+"px";screen.style.top=edge+"px";screen.style.width=w+"px";screen.style.height=h+"px";frame.style.width=w+"px";frame.style.height=h+"px";
+ screen.style.left=edge+"px";screen.style.top=edge+"px";screen.style.width=screenW+"px";screen.style.height=screenH+"px";
+ nativeBar.style.display=device?"flex":"none";nativeBar.style.left=margin+"px";nativeBar.style.top=margin+"px";nativeBar.style.width=w+"px";nativeBar.style.height=toolbar+"px";nativeBar.style.fontSize=Math.round(toolbar*.55)+"px";
+ frame.style.left=margin+"px";frame.style.top=(margin+toolbar)+"px";frame.style.width=w+"px";frame.style.height=h+"px";
  brandMark.style.bottom="0";brandMark.style.height=bottom+"px";brandMark.style.fontSize=Math.max(12,Math.round(edge*0.7))+"px";
  wrap.style.width=(outerW*scale)+"px";wrap.style.height=(outerH*scale)+"px";
  fitButton.className=fit?"primary":"";oneButton.className=fit?"":"primary";fitButton.setAttribute("aria-pressed",String(fit));oneButton.setAttribute("aria-pressed",String(!fit));
- appearance.textContent=device?"设备外观":"原始画面";appearance.setAttribute("aria-pressed",String(device));
+ appearance.textContent=device?"未越狱外观":"纯网页";appearance.setAttribute("aria-pressed",String(device));
 }
 mode.onchange=function(){follow=mode.value==="follow";loadFrame(follow?moduleMode():mode.value);};
 var lastFollowMode=moduleMode();
@@ -127,6 +134,6 @@ if(window.addEventListener)window.addEventListener("message",function(event){
  if(event.data.type==="khd-admin-preview-auth-request")sendAuth();
  else if(event.data.type==="khd-preview-mode-change"&&!follow&&["overview","bus","weather","driving","tasks","posters","menus"].indexOf(event.data.mode)>=0){mode.value=event.data.mode;frame.setAttribute("src","/preview#"+event.data.mode);}
 },false);
-width.title=height.title="默认尺寸仅为示例，可按实际设备视口修改。";oneButton.title="网页 CSS 像素 1:1，非物理尺寸";appearance.title="通用外框与灰阶模拟，不对应特定实体型号";
+width.title=height.title="默认尺寸仅为示例，可按实际设备视口修改。";oneButton.title="网页 CSS 像素 1:1，非物理尺寸";appearance.title="切换模拟系统工具栏、留白及外框；不改变实际网页视口";
 loadFrame(moduleMode());resize();window.addEventListener("resize",resize);
 }());

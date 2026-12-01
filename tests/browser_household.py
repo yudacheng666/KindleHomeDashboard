@@ -838,9 +838,13 @@ def main():
                     && !!document.querySelector('.admin-preview-panel');
                 })()""")
                 assert js("return document.querySelectorAll('.admin-nav a[aria-current=page]').length===1 && document.documentElement.scrollWidth<=window.innerWidth")
-                # Default preview is portrait, with one uniform outer scale.
-                wait(lambda:js("var f=document.getElementById('previewFrame');return f&&f.contentWindow.innerWidth===600&&f.contentWindow.innerHeight===800&&f.contentDocument.querySelector('.overview-driving')"))
-                assert js("""var f=document.getElementById('previewFrame'),r=f.getBoundingClientRect(),d=f.contentDocument,c=d.getElementById('displayContent');return Math.abs(r.width/r.height-.75)<.001&&r.width<600&&c.clientHeight===792&&c.scrollHeight<=c.clientHeight+1""")
+                # The native toolbar and margins consume space outside the real page.
+                wait(lambda:js("var f=document.getElementById('previewFrame'),d=f&&f.contentDocument,c=d&&d.getElementById('displayContent');return !!(c&&f.contentWindow.innerWidth===576&&f.contentWindow.innerHeight===712&&d.querySelector('.overview-driving-card')&&c.clientHeight===704)"))
+                stock_geometry="""return (function(){var f=document.getElementById('previewFrame'),s=document.getElementById('previewScreen'),b=document.getElementById('previewNativeToolbar'),r=f.getBoundingClientRect(),q=s.getBoundingClientRect(),t=b.getBoundingClientRect(),scale=q.width/600;
+                  return s.clientWidth===600&&s.clientHeight===800&&f.contentWindow.innerWidth===576&&f.contentWindow.innerHeight===712&&Math.abs(q.width/q.height-.75)<.001&&Math.abs(r.width/576-scale)<.001&&Math.abs(r.height/712-scale)<.001&&Math.abs(r.left-q.left-12*scale)<1&&Math.abs(q.right-r.right-12*scale)<1&&Math.abs(q.bottom-r.bottom-12*scale)<1&&Math.abs(t.top-q.top-12*scale)<1&&Math.abs(t.height-64*scale)<1&&Math.abs(t.bottom-r.top)<1&&b.children.length===5&&getComputedStyle(b).pointerEvents==='none';
+                })()"""
+                assert js(stock_geometry)
+                wait(lambda:js("var c=document.getElementById('previewFrame').contentDocument.getElementById('displayContent');return c.scrollHeight<=c.clientHeight+1"))
                 if visual:
                     with open(os.path.join(visual,"overview-admin-portrait.png"),"wb") as f:
                         f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
@@ -852,8 +856,8 @@ def main():
                 assert js("""return (function(){
                   var f=document.getElementById('previewFrame');
                   return document.getElementById('previewMode').value==='follow'
-                    && f.contentWindow.innerWidth===600 && f.contentWindow.innerHeight===800
-                    && Math.abs(f.getBoundingClientRect().width/f.getBoundingClientRect().height-.75)<.001
+                    && f.contentWindow.innerWidth===576 && f.contentWindow.innerHeight===712
+                    && Math.abs(document.getElementById('previewScreen').getBoundingClientRect().width/document.getElementById('previewScreen').getBoundingClientRect().height-.75)<.001
                     && document.getElementById('previewDimensions').textContent.indexOf('默认竖屏示例')===0
                     && !!f.contentDocument.querySelector('.task-complete')
                     && getComputedStyle(document.querySelector('.admin-preview-panel')).position==='sticky'
@@ -904,7 +908,7 @@ def main():
                 assert js("var f=document.getElementById('previewFrame');return f.style.width==='420px'&&f.style.height==='560px'&&f.getBoundingClientRect().width===420&&f.getBoundingClientRect().height===560")
                 js("var f=document.getElementById('previewFrame');window.testPreview=f;window.testPreviewFont=f.contentWindow.getComputedStyle(f.contentDocument.body).font")
                 click("previewAppearance")
-                assert js("var f=document.getElementById('previewFrame');return f===window.testPreview&&f.contentWindow.innerWidth===420&&f.contentWindow.innerHeight===560&&getComputedStyle(f).filter==='none'&&f.contentWindow.getComputedStyle(f.contentDocument.body).font===window.testPreviewFont")
+                assert js("var f=document.getElementById('previewFrame');return f===window.testPreview&&f.contentWindow.innerWidth===420&&f.contentWindow.innerHeight===560&&getComputedStyle(f).filter==='none'&&getComputedStyle(document.getElementById('previewNativeToolbar')).display==='none'&&f.style.left==='0px'&&f.style.top==='0px'&&f.contentWindow.getComputedStyle(f.contentDocument.body).font===window.testPreviewFont")
                 click("previewAppearance");click("previewFit")
                 js("document.getElementById('previewWidth').value='600';document.getElementById('previewHeight').value='800'")
                 click("previewApply")
@@ -920,10 +924,12 @@ def main():
                 assert js("return document.getElementById('previewWidth').value==='480'&&document.getElementById('previewHeight').value==='720'&&document.getElementById('previewDimensions').textContent.indexOf('自定义')===0")
                 assert js("var f=document.getElementById('previewFrame'),r=f.getBoundingClientRect();return Math.abs(r.width/r.height-2/3)<.001")
                 click("previewDefaults")
-                wait(lambda:js("var f=document.getElementById('previewFrame');return f.contentWindow.innerWidth===600&&f.contentWindow.innerHeight===800"))
-                assert js("return document.getElementById('previewMode').value==='follow'&&document.getElementById('previewWidth').value==='600'&&document.getElementById('previewHeight').value==='800'&&document.getElementById('previewFit').getAttribute('aria-pressed')==='true'&&document.getElementById('previewDevice').classList.contains('device-bezel')&&localStorage.getItem('khd-preview-viewport-v2')===null")
+                wait(lambda:js("var f=document.getElementById('previewFrame');return f.contentWindow.innerWidth===576&&f.contentWindow.innerHeight===712"))
+                assert js(stock_geometry)
+                assert js("return document.getElementById('previewMode').value==='follow'&&document.getElementById('previewWidth').value==='576'&&document.getElementById('previewHeight').value==='712'&&document.getElementById('previewFit').getAttribute('aria-pressed')==='true'&&document.getElementById('previewDevice').classList.contains('device-bezel')&&localStorage.getItem('khd-preview-viewport-v3')===null")
                 go_admin("/admin")
-                wait(lambda:js("var f=document.getElementById('previewFrame');return f&&f.contentWindow.innerWidth===600&&f.contentWindow.innerHeight===800"))
+                wait(lambda:js("var f=document.getElementById('previewFrame');return f&&f.contentWindow.innerWidth===576&&f.contentWindow.innerHeight===712"))
+                assert js(stock_geometry)
                 assert js("return document.getElementById('previewDimensions').textContent.indexOf('默认竖屏示例')===0")
                 # Module routes all keep the same persistent preview and select their matching display.
                 go_admin("/admin/weather")

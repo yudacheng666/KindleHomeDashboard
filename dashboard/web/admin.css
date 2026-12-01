@@ -120,3 +120,8 @@ body.desktop-admin{margin:0;max-width:none;padding:0;background:#f5f7fb;color:#1
 .desktop-admin .admin-work-main .admin-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:1120px){.desktop-admin .admin-work-main .admin-split{grid-template-columns:minmax(0,1fr)}.desktop-admin .admin-work-main .admin-status-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:450px){.desktop-admin .admin-work-main .admin-module-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Approximate stock Kindle browser chrome; kept outside the actual iframe. */
+.admin-preview-native{position:absolute;box-sizing:border-box;display:flex;align-items:stretch;background:#eee;color:#292929;border:1px solid #999;border-bottom:2px solid #555;font-family:Arial,sans-serif;pointer-events:none;user-select:none}
+.admin-preview-native-key{flex:1;display:flex;align-items:center;justify-content:center;line-height:1;border-right:1px solid #b9b9b9}
+.admin-preview-native-key:last-child{border-right:0}
