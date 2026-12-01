@@ -32,7 +32,7 @@ def main():
         raw = None if body is None else json.dumps(body).encode()
         req = Request("http://127.0.0.1:9515"+path, data=raw, method=method,
                       headers={"Content-Type":"application/json"})
-        with urlopen(req, timeout=15) as response:
+        with urlopen(req, timeout=45 if path == "/session" else 15) as response:
             return json.load(response)["value"]
 
     def wait(fn):
@@ -864,16 +864,25 @@ def main():
                         f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
                 wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.clearDeviceMetricsOverride","params":{}})
                 wd("/session/"+sid+"/window/rect", {"width":320,"height":640})
+                wait(lambda:js("return innerWidth===320 && innerHeight<800"))
                 # Exercise the real text-measurement path with fictional long names.
                 # Keep a single title line; only station text shrinks, and grows again
                 # on widening the viewport. Extreme length is clipped with an ellipsis.
-                js("""var d=document.querySelector('.overview-bus-direction');d.textContent=' · 虚构示例甲站点名称 → 虚构示例乙站点名称';window.dispatchEvent(new Event('resize'));""")
+                # With real CJK fonts, the former 18-character fixture can exceed
+                # the available width even at the 10px minimum. Use a moderately
+                # long fixture for the shrink-to-fit case; the separate extreme
+                # fixture below still tests clipping at the minimum size.
+                js("""var d=document.querySelector('.overview-bus-direction');d.textContent=' · 虚构甲站点名称 → 虚构乙站点名称';window.dispatchEvent(new Event('resize'));""")
                 fit_heading = """return (function(){
                   var b=document.querySelector('.overview-bus'),h=b.querySelector('.overview-link'),n=h.querySelector('.overview-bus-name'),d=h.querySelector('.overview-bus-direction');
                   var a=n.getBoundingClientRect(),c=d.getBoundingClientRect(),r=h.getBoundingClientRect();
                   return parseFloat(getComputedStyle(n).fontSize)===19&&getComputedStyle(h).whiteSpace==='nowrap'&&r.height===26&&c.left>=a.right-1&&c.right<=r.right+1&&Math.abs(a.top-c.top)<8&&d.scrollWidth<=d.clientWidth+1&&parseFloat(getComputedStyle(d).fontSize)<17&&parseFloat(getComputedStyle(d).fontSize)>=10;
                 })()"""
-                assert js(fit_heading)
+                heading_metrics="""return (function(){var d=document.querySelector('.overview-bus-direction'),n=document.querySelector('.overview-bus-name'),h=d.parentNode;return {viewport:[innerWidth,innerHeight],text:d.textContent,font:getComputedStyle(d).fontSize,nameFont:getComputedStyle(n).fontSize,scroll:[d.scrollWidth,d.clientWidth],direction:d.getBoundingClientRect().toJSON(),name:n.getBoundingClientRect().toJSON(),heading:h.getBoundingClientRect().toJSON()};})()"""
+                try:
+                    wait(lambda:js(fit_heading))
+                except AssertionError:
+                    raise AssertionError(js(heading_metrics))
                 wd("/session/"+sid+"/window/rect", {"width":600,"height":800})
                 wait(lambda:js("return parseFloat(getComputedStyle(document.querySelector('.overview-bus-direction')).fontSize)===(innerWidth>=560&&innerHeight>=550?20:17)"))
                 wd("/session/"+sid+"/window/rect", {"width":320,"height":640})
