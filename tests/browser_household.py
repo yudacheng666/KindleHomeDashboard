@@ -59,7 +59,9 @@ def main():
             weather_calls.append(url)
             if "/geo/v2/city/lookup" in url:
                 return {"code":"200","location":[{"name":"Fictional district","adm1":"Fictional province","lat":"1.23","lon":"2.34"},{"name":"Fictional district","adm1":"Other province","lat":"3.45","lon":"4.56"}]}
-            return q_current(now)
+            current=q_current(now)
+            current["temperature"]["value"]=22
+            return current
         weather=WeatherService(directory,ENV,clock=lambda:now,q_transport=fake_weather,backup_transport=lambda u,h:meteo())
         from dashboard.driving_service import DrivingService
         from test_driving import reply
@@ -81,8 +83,13 @@ def main():
                 row.append(shade)
             pixels.append(b"\x00"+bytes(row))
         map_png=b"\x89PNG\r\n\x1a\n"+png_chunk(b"IHDR",struct.pack(">IIBBBBB",600,360,8,0,0,0,0))+png_chunk(b"IDAT",zlib.compress(b"".join(pixels)))+png_chunk(b"IEND",b"")
+        driving_replies=[reply(2580,3000,4800),reply(3900,3960,4800),reply(600,1200,4800)]
+        driving_calls=[]
+        def fake_driving(url,headers):
+            index=len(driving_calls);driving_calls.append(True)
+            return driving_replies[min(index,len(driving_replies)-1)]
         driving=DrivingService(directory,{"KHD_AMAP_KEY":"placeholder_test_credential"},
-            clock=lambda:now,transport=lambda u,h:reply(600,1200,4800),
+            clock=lambda:now,transport=fake_driving,
             image_transport=lambda u:("image/png",map_png))
         with LocalServer(API(runtime, reader, admin, household=home, weather=weather, driving=driving), 0) as server:
             thread = Thread(target=server.serve_forever, daemon=True)
@@ -793,7 +800,58 @@ def main():
                 bus.poller.last=replace(live_snapshot,status="stale")
                 assert overview_bus_geometry("数据未更新")==[168,168,10]
                 stale_values=js(bus_type_metrics)
-                assert [v["font"] for v in stale_values]==[32,28] and all(all(s<=b+1 for s,b in zip(v["scroll"],v["box"])) for v in stale_values), stale_values
+                assert [v["font"] for v in stale_values]==[32,28] and all(all(s<=b+1 for s,b in zip(v["scroll"],v["box"])) for s,b in zip(v["scroll"],v["box"])) for v in stale_values), stale_values
+                # Exact KPW2 browser viewport (758x897 CSS px), with fictional values
+                # shaped like the user's screenshot. Never upload the user's photo/data.
+                wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride","params":{"width":758,"height":897,"deviceScaleFactor":1,"mobile":False}})
+                wait(lambda:js("return innerWidth===758&&innerHeight===897"))
+                js("window.dispatchEvent(new Event('resize'))")
+                bus.poller.last=replace(live_snapshot,status="stale",
+                    vehicles=tuple(replace(v,eta_min=12) for v in live_snapshot.vehicles))
+                assert overview_bus_geometry("数据未更新")==[168,168,10]
+                kpw2_layout="""return (function(){
+                  var w=document.querySelector('#overviewWeather .weather-main'),date=document.querySelector('#date .overview-clock');
+                  var t=w&&w.querySelector('.overview-weather-temperature'),v=t&&t.querySelector('.overview-weather-value');
+                  var degree=t&&t.querySelector('.overview-weather-degree'),condition=w&&w.querySelector('.overview-weather-condition');
+                  var wr=w&&w.getBoundingClientRect(),tr=t&&t.getBoundingClientRect(),cr=condition&&condition.getBoundingClientRect();
+                  var slots=document.querySelectorAll('.overview-bus-slot'),eta=slots[0]&&slots[0].querySelector('.overview-bus-eta');
+                  var value=eta&&eta.querySelector('.overview-number-value'),unit=eta&&eta.querySelector('.overview-number-unit');
+                  var cards=document.querySelectorAll('.overview-driving-card'),short=cards[0]&&cards[0].querySelector('.driving-fast .driving-route-time');
+                  var long=cards[1]&&cards[1].querySelector('.driving-fast .driving-route-time');
+                  var shortValue=short&&short.querySelector('.overview-number-value'),longValue=long&&long.querySelector('.overview-number-value');
+                  var c=document.getElementById('displayContent'),home=document.querySelector('.overview-home'),driving=document.querySelector('.overview-driving');
+                  return !!w&&!!v&&!!degree&&!!condition&&!!eta&&!!value&&!!unit&&!!short&&!!long
+                    &&v.textContent==='22'&&degree.textContent==='°'&&condition.textContent==='晴'
+                    &&w.getAttribute('aria-label')==='22°　晴'
+                    &&parseFloat(getComputedStyle(v).fontSize)===64
+                    &&parseFloat(getComputedStyle(degree).fontSize)===24
+                    &&parseFloat(getComputedStyle(condition).fontSize)===24
+                    &&w.scrollWidth<=w.clientWidth+1&&condition.getBoundingClientRect().right<=wr.right+1
+                    &&Math.abs(tr.top-cr.top)<=1&&Math.abs(tr.bottom-cr.bottom)<=1
+                    &&Math.abs(wr.top-date.getBoundingClientRect().top)<=2
+                    &&eta.textContent.indexOf('12')>=0&&parseFloat(getComputedStyle(value).fontSize)===36
+                    &&parseFloat(getComputedStyle(unit).fontSize)===24&&eta.clientHeight===42
+                    &&eta.scrollWidth<=eta.clientWidth+1&&eta.scrollHeight<=eta.clientHeight+1
+                    &&short.textContent.indexOf('43分钟')>=0&&long.textContent.indexOf('1小时5分钟')>=0
+                    &&parseFloat(getComputedStyle(shortValue).fontSize)>=38
+                    &&parseFloat(getComputedStyle(longValue).fontSize)>=34
+                    &&short.scrollWidth<=short.clientWidth+1&&long.scrollWidth<=long.clientWidth+1
+                    &&Array.from(document.querySelectorAll('.driving-route-row')).every(function(n){return n.scrollHeight<=n.clientHeight+2;})
+                    &&c.scrollHeight<=c.clientHeight+1&&driving.scrollHeight<=driving.clientHeight+1
+                    &&home.clientHeight>=52&&home.getBoundingClientRect().bottom<=c.getBoundingClientRect().bottom+1;
+                })()"""
+                assert js(kpw2_layout), js("""return {viewport:[innerWidth,innerHeight],weather:document.querySelector('#overviewWeather .weather-main').getBoundingClientRect().toJSON(),bus:document.querySelector('.overview-bus').getBoundingClientRect().toJSON(),driving:document.querySelector('.overview-driving').getBoundingClientRect().toJSON(),home:document.querySelector('.overview-home').getBoundingClientRect().toJSON(),routes:Array.from(document.querySelectorAll('.driving-fast .driving-route-time')).map(function(n){return {text:n.textContent,font:getComputedStyle(n.querySelector('.overview-number-value')).fontSize,box:n.getBoundingClientRect().toJSON(),scroll:[n.scrollWidth,n.clientWidth]};})}""")
+                if visual:
+                    os.makedirs(visual,exist_ok=True)
+                    with open(os.path.join(visual,"overview-kpw2-758x897.png"),"wb") as f:
+                        f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
+                # The imminent-arrival state gets the same readable primary scale.
+                bus.poller.last=replace(live_snapshot,
+                    vehicles=(replace(live_snapshot.vehicles[0],eta_min=1),)+live_snapshot.vehicles[1:])
+                assert overview_bus_geometry("即将到站")==[168,168,10]
+                assert js("""var e=document.querySelector('.overview-bus-slot:first-child .overview-bus-eta');return e.className.indexOf('overview-bus-state')>=0&&e.textContent==='即将到站'&&parseFloat(getComputedStyle(e).fontSize)===36&&e.scrollWidth<=e.clientWidth+1""")
+                bus.poller.last=live_snapshot
+                assert overview_bus_geometry("预计")==[168,168,10]
                 wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.clearDeviceMetricsOverride","params":{}})
                 wd("/session/"+sid+"/window/rect", {"width":320,"height":640})
                 # Exercise the real text-measurement path with fictional long names.

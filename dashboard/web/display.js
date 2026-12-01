@@ -912,11 +912,12 @@ function fitOverviewWeatherType(){
   if(!root||!root.querySelector)return;
   var n=root.querySelector(".weather-main");
   if(!n||!n.getBoundingClientRect||!window.getComputedStyle)return;
-  var value=n.querySelector&&n.querySelector(".overview-number-value");if(value&&value.style)value.style.fontSize="";
+  var value=n.querySelector&&n.querySelector(".overview-weather-value"),description=n.querySelector&&n.querySelector(".overview-weather-condition");
+  if(value&&value.style)value.style.fontSize="";
   n.setAttribute("data-compact","false");
   var line=parseFloat(window.getComputedStyle(n).lineHeight);
-  // Unusually long weather descriptions keep the original size/wrapping.
-  if(n.getBoundingClientRect().height>line+1||n.scrollWidth>n.clientWidth+1)n.setAttribute("data-compact","true");
+  // Long conditions use the compact type scale instead of clipping the temperature row.
+  if(n.getBoundingClientRect().height>line+1||n.scrollWidth>n.clientWidth+1||(description&&description.scrollHeight>description.clientHeight+1))n.setAttribute("data-compact","true");
 }
 function fitOverviewFastestType(){
   var root=overviewRoots.driving;
@@ -924,9 +925,10 @@ function fitOverviewFastestType(){
   var rows=root.querySelectorAll(".driving-fast.driving-route-row");
   for(var i=0;i<rows.length;i++){
     var row=rows[i],time=row.querySelector(".driving-route-time"),n=time&&time.querySelector(".overview-number-value");
-    if(!n||!n.style||!row.clientHeight||time.getAttribute("data-long-duration")==="true")continue;
+    if(!n||!n.style||!row.clientHeight)continue;
+    var longDuration=time.getAttribute("data-long-duration")==="true";
     n.style.fontSize="";
-    var size=parseFloat(window.getComputedStyle(n).fontSize),floor=wideOverview()?32:28;
+    var size=parseFloat(window.getComputedStyle(n).fontSize),floor=wideOverview()?(longDuration?34:32):(longDuration?26:28);
     if(size<=floor)continue;
     // Compare against the previously published geometry. Never let a larger
     // glyph expand its line or introduce scrollable overflow.
@@ -953,7 +955,7 @@ function fitOverviewHeroWidth(){
   }
   fit(clock,clock,24,false);
   var temp=weather&&weather.querySelector(".weather-main");
-  if(temp&&temp.getAttribute("data-compact")!=="true")fit(temp.querySelector(".overview-number-value"),temp,24,false);
+  if(temp&&temp.getAttribute("data-compact")!=="true")fit(temp.querySelector(".overview-weather-value"),temp,24,false);
   var etas=bus.querySelectorAll(".overview-bus-eta:not(.overview-bus-state)");
   for(var i=0;i<etas.length;i++)fit(etas[i].querySelector(".overview-number-value"),etas[i],20,true);
 }
@@ -1040,7 +1042,12 @@ function renderOverviewWeather(){
   weather.className=c&&c.status==="available"&&v.status!=="disabled"&&v.status!=="storage_error"?"weather-main":"overview-weather-status";
   weather.title="天气详情";
   if(weather.className==="weather-main"){
-    overviewNumberText(weather,label,true);
+    weather.setAttribute("aria-label",label);
+    clear(weather);
+    var temperature=append(weather,"span","","overview-weather-temperature");
+    append(temperature,"span",weatherNum(c.data.temp,""),"overview-weather-value");
+    append(temperature,"span","°","overview-weather-degree");
+    append(weather,"span",c.data.text||"","overview-weather-condition");
     append(line,"span","体感 "+weatherNum(c.data.feels,"°")+" · 湿度 "+weatherNum(c.data.humidity,"%"),"weather-summary");
   }
   weatherPages.forEach(function(p){var a=p.sections&&p.sections.alerts;

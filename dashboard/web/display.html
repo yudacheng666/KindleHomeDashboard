@@ -459,6 +459,48 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
   .overview-page .task-row,.overview-page .overview-menu .menu-meal{font-size:22px;line-height:1.2}
   .overview-page .overview-task-marker .overview-task-circle,.overview-task-inactive{font-size:24px}
 }
+</style><style id="overviewKpw2Readability">
+/* KPW2 real-device feedback: keep temperature components aligned and readable. */
+#overviewWeather .weather-main{display:table;table-layout:auto;width:100%;height:48px;min-height:48px;box-sizing:border-box;padding:0;border:0;line-height:48px;overflow:hidden;text-align:left;white-space:normal}
+#overviewWeather .overview-weather-temperature{display:table-cell;width:1%;padding-right:8px;white-space:nowrap;vertical-align:middle}
+#overviewWeather .overview-weather-value{display:inline-block;font-size:40px;line-height:1;vertical-align:middle;font-weight:bold}
+#overviewWeather .overview-weather-degree{display:inline-block;margin-left:1px;font-size:18px;line-height:1;vertical-align:top;font-weight:normal}
+#overviewWeather .overview-weather-condition{display:table-cell;padding-left:8px;vertical-align:middle;font-size:18px;line-height:1.15;font-weight:normal;white-space:normal;word-wrap:break-word}
+#overviewWeather .weather-main[data-compact="true"] .overview-weather-value{font-size:30px}
+#overviewWeather .weather-main[data-compact="true"] .overview-weather-degree,
+#overviewWeather .weather-main[data-compact="true"] .overview-weather-condition{font-size:16px}
+@media(min-width:560px) and (min-height:550px){
+  #overviewWeather .weather-main{height:64px;min-height:64px;line-height:64px}
+  #overviewWeather .overview-weather-value{font-size:64px}
+  #overviewWeather .overview-weather-degree,#overviewWeather .overview-weather-condition{font-size:24px}
+  #overviewWeather .weather-main[data-compact="true"] .overview-weather-value{font-size:48px}
+  #overviewWeather .weather-main[data-compact="true"] .overview-weather-degree,
+  #overviewWeather .weather-main[data-compact="true"] .overview-weather-condition{font-size:20px}
+  /* The first vehicle is the primary arrival; stale and imminent states share this scale. */
+  .overview-bus-slots .overview-bus-slot:first-child .overview-bus-state{font-size:36px;line-height:1.1}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta{height:42px;line-height:42px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:36px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:inherit;line-height:inherit}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{font-size:24px}
+  /* Long durations used to fall back to 32px; give the fastest route a stronger
+     size while retaining a width-fit floor for strings such as 1小时5分钟. */
+  .overview-driving-card .driving-fast .driving-route-time[data-long-duration="true"] .overview-number-value{font-size:36px}
+}
+@media(min-width:421px) and (max-width:559px){
+  #overviewWeather .weather-main{height:48px;min-height:48px;line-height:48px}
+  #overviewWeather .overview-weather-value{font-size:40px}
+  #overviewWeather .overview-weather-degree,#overviewWeather .overview-weather-condition{font-size:18px}
+}
+@media(max-width:420px){
+  #overviewWeather .weather-main{height:42px;min-height:42px;line-height:42px}
+  #overviewWeather .overview-weather-value{font-size:36px}
+  #overviewWeather .overview-weather-degree,#overviewWeather .overview-weather-condition{font-size:18px}
+}
+@media(max-width:360px){
+  #overviewWeather .weather-main{height:32px;min-height:32px;line-height:32px}
+  #overviewWeather .overview-weather-value{font-size:26px}
+  #overviewWeather .overview-weather-degree,#overviewWeather .overview-weather-condition{font-size:16px}
+}
 </style></head>
 <body><div id="login"><h1>家庭看板</h1><p>公交与家庭统一展示原型 · 本地网络</p><label for="token">只读访问令牌</label><input id="token" type="password" maxlength="128" autocomplete="off"><button id="connect" type="button">连接</button></div>
 <p id="status" class="status" role="status"></p>
