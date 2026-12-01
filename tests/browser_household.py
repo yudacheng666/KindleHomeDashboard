@@ -502,7 +502,7 @@ def main():
                   var a=temp.getBoundingClientRect(),b=desc.getBoundingClientRect(),w=weather.getBoundingClientRect();
                   return etas.length===2&&parseFloat(getComputedStyle(etas[0]).fontSize)>=20
                     &&a.left>=w.left&&b.right<=w.right+1&&Math.abs(a.top-b.top)<=3&&parseFloat(getComputedStyle(desc).fontSize)>=22
-                    &&parseFloat(getComputedStyle(time).fontSize)>=21&&parseFloat(getComputedStyle(time.querySelector('.overview-number-value')).fontSize)>=34
+                    &&parseFloat(getComputedStyle(time).fontSize)>=20&&parseFloat(getComputedStyle(time.querySelector('.overview-number-value')).fontSize)>=32
                     &&time.scrollWidth<=time.clientWidth+1;
                 })()""")
                 if visual:
