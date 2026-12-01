@@ -1040,9 +1040,10 @@ function renderOverviewWeather(){
   weather.className=c&&c.status==="available"&&v.status!=="disabled"&&v.status!=="storage_error"?"weather-main":"overview-weather-status";
   weather.title="天气详情";
   if(weather.className==="weather-main"){
+    clear(weather);
     var temperature=append(weather,"span","","overview-weather-temperature");
     overviewNumberText(temperature,weatherNum(c.data.temp,"°"),true);
-    append(weather,"span",c.data.text,"overview-weather-description");
+    append(weather,"span","　"+c.data.text,"overview-weather-description");
     append(line,"span","体感 "+weatherNum(c.data.feels,"°")+" · 湿度 "+weatherNum(c.data.humidity,"%"),"weather-summary");
   }
   weatherPages.forEach(function(p){var a=p.sections&&p.sections.alerts;
