@@ -494,6 +494,17 @@ def main():
                 assert len(baseline_geometry)==len(candidate_geometry)==7 and candidate_geometry[0][3]>baseline_geometry[0][3] and candidate_geometry[1][3]==168 and candidate_geometry[2][1]>baseline_geometry[2][1] and candidate_geometry[5][3]<baseline_geometry[5][3] and all(abs(old[2]-new[2])<=1 for old,new in zip(baseline_geometry,candidate_geometry)) and all(abs(a-b)<=1 for a,b in zip(baseline_geometry[-1],candidate_geometry[-1])), (baseline_geometry,candidate_geometry)
                 assert js("""var t=document.querySelector('#overviewWeather .weather-main'),c=document.querySelector('.overview-clock'),n=document.querySelector('.driving-fast .driving-route-time .overview-number-value'),u=document.querySelector('.driving-fast .driving-route-time .overview-number-unit');return !!t&&!!n&&!!u&&parseFloat(getComputedStyle(c).fontSize)===76&&parseFloat(getComputedStyle(t).fontSize)===48&&parseFloat(getComputedStyle(t.querySelector('.overview-number-value')).fontSize)===82&&parseFloat(getComputedStyle(n).fontSize)>=32&&parseFloat(getComputedStyle(n).fontSize)<=40&&parseFloat(getComputedStyle(u).fontSize)===18&&Array.from(document.querySelectorAll('.driving-route-time')).every(x=>x.scrollWidth<=x.clientWidth+1)&&Array.from(document.querySelectorAll('.driving-route-row:not(.driving-fast) .overview-number-value')).every(x=>parseFloat(getComputedStyle(x).fontSize)===28)""")
                 print("Fastest driving font after fit:",js("return parseFloat(getComputedStyle(document.querySelector('.driving-fast .overview-number-value')).fontSize)"),flush=True)
+                # KPW2 screenshot regressions for bus state, aligned weather, first driving time.
+                assert js("""return (function(){
+                  var etas=document.querySelectorAll('.overview-bus-eta');
+                  var weather=document.querySelector('#overviewWeather .weather-main'),temp=weather.querySelector('.overview-weather-temperature'),desc=weather.querySelector('.overview-weather-description');
+                  var time=document.querySelector('.overview-driving-card .driving-fast .driving-route-time');
+                  var a=temp.getBoundingClientRect(),b=desc.getBoundingClientRect(),w=weather.getBoundingClientRect();
+                  return etas.length===2&&parseFloat(getComputedStyle(etas[0]).fontSize)>=20
+                    &&a.left>=w.left&&b.right<=w.right+1&&Math.abs(a.top-b.top)<=3&&parseFloat(getComputedStyle(desc).fontSize)>=22
+                    &&parseFloat(getComputedStyle(time).fontSize)>=(innerWidth>=700&&innerHeight>=700?20:18)&&parseFloat(getComputedStyle(time.querySelector('.overview-number-value')).fontSize)>=32
+                    &&time.scrollWidth<=time.clientWidth+1;
+                })()""")
                 if visual:
                     os.makedirs(visual,exist_ok=True)
                     with open(os.path.join(visual,"overview-768x640.png"),"wb") as f:

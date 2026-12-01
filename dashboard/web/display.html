@@ -136,6 +136,9 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
 .driving-route-distance{text-align:right}
 .driving-map-frame{position:relative;display:block;min-height:52px;max-width:100%}.overview-driving-map .driving-map-frame{display:inline-block;vertical-align:top}.driving-map-frame .driving-reverse{position:absolute;left:3px;bottom:18px;z-index:1;box-sizing:border-box;width:34px;height:30px;min-width:0;min-height:0;margin:0;padding:0;line-height:28px;font-size:23px;font-weight:bold;border:1px solid #555;border-radius:4px;background:#fff;color:#111}.driving-map-frame .driving-reverse:disabled{opacity:.6}
 .overview-page .overview-driving-card .driving-fast{font-size:18px;font-weight:bold}
+@media(min-width:700px) and (min-height:700px){
+  .overview-page .overview-driving-card .driving-fast .driving-route-time{font-size:20px;line-height:1.05}
+}
 .overview-page .overview-driving-card .driving-foot{font-size:16px;line-height:1.2;margin:2px 0;word-wrap:break-word}
 .overview-driving-link{display:block;min-height:27px;font-size:16px;line-height:1.2;margin:1px 0}
 .overview-home{position:relative;box-sizing:border-box;border-top:1px solid #555;width:100%;overflow:hidden}
@@ -187,6 +190,10 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
 #displayHeader.overview-header #overviewWeather{display:table-cell;width:50%;box-sizing:border-box;vertical-align:top;padding:2px 0 2px 6px;border-left:1px solid #aaa;text-align:left;word-wrap:break-word}
 #overviewWeather{font-size:18px;line-height:1.2;padding:0 0 2px}
 #overviewWeather .overview-weather-line{display:block}
+#overviewWeather .weather-main{display:table;width:100%;table-layout:auto;white-space:nowrap}
+#overviewWeather .overview-weather-temperature,#overviewWeather .overview-weather-description{display:table-cell;vertical-align:middle}
+#overviewWeather .overview-weather-temperature{white-space:nowrap;padding-right:5px}
+#overviewWeather .overview-weather-description{font-size:24px;line-height:1.15;font-weight:normal;white-space:normal;word-wrap:break-word}
 #overviewWeather .weather-main,#overviewWeather .overview-weather-status,#date .overview-clock{display:block;border:0;background:white;color:#111;text-align:left;min-height:0;padding:0;margin:0;font-family:inherit;font-size:24px;line-height:1.2;font-weight:bold;vertical-align:baseline;white-space:normal}
 #overviewWeather .overview-weather-status{font-size:17px}
 #overviewWeather .weather-summary,#date .overview-day{display:block;font-family:inherit;font-size:16px;font-weight:normal;line-height:1.2;margin:1px 0 0;vertical-align:baseline}
@@ -210,7 +217,7 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
 .overview-bus-slots .overview-bus-slot{display:table-cell;width:50%;box-sizing:border-box;vertical-align:top;border-bottom:0;padding:2px 5px 2px 0}
 .overview-bus-slots .overview-bus-slot+.overview-bus-slot{border-left:1px solid #aaa;padding:2px 0 2px 6px}
 .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta{font-size:26px}
-.overview-bus-slots .overview-bus-slot:first-child .overview-bus-state{font-size:20px}
+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-state{font-size:25px;line-height:32px}
 .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta{font-size:20px}
 .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-state{font-size:18px}
 .overview-bus-line{display:block}
