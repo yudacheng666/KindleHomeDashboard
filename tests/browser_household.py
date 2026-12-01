@@ -528,7 +528,9 @@ def main():
                 wd("/session/"+sid+"/window/rect", {"width":320,"height":640})
                 assert js(readable)
                 assert js(footer_layout)
-                assert js(header_type)
+                small_header_metrics=js("""return (function(){var c=document.querySelector('#date .overview-clock'),d=document.querySelector('#date .overview-day'),t=document.querySelector('#overviewWeather .weather-main'),s=document.querySelector('#overviewWeather .weather-summary'),n=t&&t.querySelector('.overview-number-value');function m(x){var z=getComputedStyle(x),r=x.getBoundingClientRect();return {font:z.fontSize,line:z.lineHeight,top:r.top,height:r.height,scroll:[x.scrollWidth,x.clientWidth],weight:z.fontWeight};}return {viewport:[innerWidth,innerHeight],known:c&&c.getAttribute('data-known'),compact:t&&t.getAttribute('data-compact'),clock:m(c),day:m(d),weather:m(t),number:n&&m(n),summary:m(s),next:c&&c.nextElementSibling===d};})()""")
+                print("Compact overview header metrics:",small_header_metrics,flush=True)
+                assert js(header_type), small_header_metrics
                 assert js(todo_alignment)
                 # No whole-page scrolling: each household list scrolls independently.
                 fixed_home = """return (function(){

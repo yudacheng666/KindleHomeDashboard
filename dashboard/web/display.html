@@ -499,12 +499,14 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
 }
 @media(max-width:420px){
   #overviewWeather .weather-main{height:42px;min-height:42px;line-height:42px}
-  #overviewWeather .overview-weather-value{font-size:36px}
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-value{font-size:36px;line-height:1}
+  #overviewWeather .weather-main[data-compact="true"] .overview-weather-value{font-size:30px;line-height:1}
   #overviewWeather .overview-weather-degree,#overviewWeather .overview-weather-condition{font-size:18px}
 }
 @media(max-width:360px){
   #overviewWeather .weather-main{height:32px;min-height:32px;line-height:32px}
-  #overviewWeather .overview-weather-value{font-size:28px;line-height:1}
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-value{font-size:28px;line-height:1}
+  #overviewWeather .weather-main[data-compact="true"] .overview-weather-value{font-size:24px;line-height:1}
   #overviewWeather .overview-weather-degree,#overviewWeather .overview-weather-condition{font-size:16px}
 }
 </style></head>
