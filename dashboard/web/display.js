@@ -1043,7 +1043,7 @@ function renderOverviewWeather(){
   weather.title="天气详情";
   if(weather.className==="weather-main"){
     weather.setAttribute("aria-label",label);
-    clear(weather);
+    clear(weather);weather.textContent="";
     var temperature=append(weather,"span","","overview-weather-temperature");
     append(temperature,"span",weatherNum(c.data.temp,""),"overview-weather-value overview-number-value");
     append(temperature,"span","°","overview-weather-degree");
