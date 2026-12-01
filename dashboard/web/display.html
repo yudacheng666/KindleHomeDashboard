@@ -399,26 +399,40 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
 }
 </style>
 <style id="overviewKeyTypography">
-/* Primary weather, bus and fastest driving route only.
-   Preserve rc.45 other routes, clock, region geometry and household typography. */
+/* E-paper hero numerals: enlarge numbers, not labels or the six regions.
+   Keep the prior combined header line budget and fixed bus section. */
 @media(min-width:421px){
-  #overviewWeather .weather-main:not([data-compact="true"]) .overview-number-value{font-size:46px;line-height:0}
-  .overview-bus-eta{height:46px;line-height:46px}
-  .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:42px}
+  #date .overview-clock[data-known="true"]{font-size:52px;line-height:43px;white-space:nowrap}
+  #overviewWeather .weather-main{line-height:43px}
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-number-value{font-size:54px;line-height:0}
+  #date .overview-day,#overviewWeather .weather-summary{font-size:18px;line-height:18.3px}
+  .overview-bus-eta{height:46px;line-height:42px}
+  .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state),
+  .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:24px;white-space:nowrap}
+  .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-value{display:inline-block;font-size:54px;line-height:38px;vertical-align:top}
+  .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state) .overview-number-value{display:inline-block;font-size:46px;line-height:38px;vertical-align:top}
+  .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{font-size:18px;line-height:inherit;vertical-align:top}
   .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta{height:38px;line-height:38px}
   .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:34px}
   .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:28px}
-  .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:36px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta:not(.overview-bus-state) .overview-number-value{display:inline;font-size:inherit;line-height:inherit;vertical-align:baseline}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{line-height:0;vertical-align:baseline}
   .overview-driving-card .driving-fast .driving-route-time:not([data-long-duration="true"]) .overview-number-value{font-size:36px}
 }
 @media(min-width:560px) and (min-height:550px){
-  #overviewWeather .weather-main:not([data-compact="true"]) .overview-number-value{font-size:60px}
-  .overview-bus-eta{height:54px;line-height:52px}
-  .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:50px}
-  .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:46px}
+  #date .overview-clock[data-known="true"]{font-size:72px;line-height:48.6px}
+  #overviewWeather .weather-main{line-height:48.6px}
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-number-value{font-size:72px}
+  #date .overview-day,#overviewWeather .weather-summary{font-size:18px;line-height:16px}
+  .overview-bus-eta{height:58px;line-height:52px}
+  .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:68px;line-height:46px}
+  .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:58px;line-height:46px}
+  .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{font-size:22px}
+  .overview-page .overview-bus-time,.overview-page .overview-bus-details{font-size:20px;line-height:20px;max-height:20px}
   .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta{height:34px;line-height:34px}
   .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:32px}
   .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:28px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{font-size:24px}
   .overview-driving-card .driving-fast .driving-route-time:not([data-long-duration="true"]) .overview-number-value{font-size:40px}
 }
 </style></head>
