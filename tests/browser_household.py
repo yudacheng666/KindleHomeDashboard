@@ -447,7 +447,9 @@ def main():
                   var clock=document.querySelector("#date .overview-clock"),day=document.querySelector("#date .overview-day"),temp=document.querySelector("#overviewWeather .weather-main"),summary=document.querySelector("#overviewWeather .weather-summary");
                   if(!clock||!day||!temp||!summary)return false;
                   var same=function(a,b){var x=getComputedStyle(a),y=getComputedStyle(b);return ["fontFamily","fontSize","fontWeight","lineHeight"].every(function(k){return x[k]===y[k];})&&Math.abs(a.getBoundingClientRect().top-b.getBoundingClientRect().top)<=1;};
-                  return clock.nextElementSibling===day&&same(clock,temp)&&same(day,summary)&&parseFloat(getComputedStyle(clock).fontSize)>parseFloat(getComputedStyle(day).fontSize)&&getComputedStyle(day).fontWeight==="400";
+                  var number=temp.querySelector(".overview-number-value"),large=innerWidth>=560&&innerHeight>=550,medium=innerWidth>=421,split=medium&&clock.getAttribute("data-known")==="true"&&temp.getAttribute("data-compact")!=="true"&&number;
+                  var primary=split?parseFloat(getComputedStyle(clock).fontSize)===(large?72:52)&&parseFloat(getComputedStyle(number).fontSize)===(large?72:54)&&getComputedStyle(clock).fontFamily===getComputedStyle(temp).fontFamily&&getComputedStyle(clock).lineHeight===getComputedStyle(temp).lineHeight&&Math.abs(clock.getBoundingClientRect().top-temp.getBoundingClientRect().top)<=1&&clock.scrollWidth<=clock.clientWidth+1&&temp.scrollWidth<=temp.clientWidth+1:same(clock,temp);
+                  return clock.nextElementSibling===day&&primary&&same(day,summary)&&parseFloat(getComputedStyle(clock).fontSize)>parseFloat(getComputedStyle(day).fontSize)&&getComputedStyle(day).fontWeight==="400";
                 })()"""
                 assert js(header_type)
                 wait(lambda:text_in("body","Fictional future footer task"))
@@ -507,7 +509,7 @@ def main():
                 js("window.dispatchEvent(new Event('resize'))")
                 portrait=js("""var c=document.getElementById('displayContent'),h=document.querySelector('.overview-home'),m=document.querySelector('.overview-driving-map'),img=m.querySelector('img');return {width:innerWidth,height:innerHeight,clockFont:parseFloat(getComputedStyle(document.querySelector('.overview-clock')).fontSize),homeFont:parseFloat(getComputedStyle(document.querySelector('.overview-home-title')).fontSize),menuFont:parseFloat(getComputedStyle(document.querySelector('.menu-dishes')).fontSize),taskFont:parseFloat(getComputedStyle(document.querySelector('.task-row')).fontSize),mapHeight:m.clientHeight,mapWidth:img.getBoundingClientRect().width,cardWidth:m.clientWidth,homeHeight:h.clientHeight,contentHeight:c.clientHeight,scrollHeight:c.scrollHeight}""")
                 print("Fictional portrait viewport metrics:",portrait,flush=True)
-                assert portrait["clockFont"]==48 and portrait["homeFont"]==28 and portrait["menuFont"]==28 and portrait["taskFont"]==28, portrait
+                assert portrait["clockFont"]==72 and portrait["homeFont"]==28 and portrait["menuFont"]==28 and portrait["taskFont"]==28, portrait
                 assert portrait["mapHeight"]>140 and portrait["mapWidth"]/portrait["cardWidth"]>=.65 and portrait["homeHeight"]>=95 and portrait["scrollHeight"]<=portrait["contentHeight"]+1, portrait
                 if visual:
                     with open(os.path.join(visual,"overview-600x800.png"),"wb") as f:
