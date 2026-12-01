@@ -912,6 +912,7 @@ function fitOverviewWeatherType(){
   if(!root||!root.querySelector)return;
   var n=root.querySelector(".weather-main");
   if(!n||!n.getBoundingClientRect||!window.getComputedStyle)return;
+  var value=n.querySelector&&n.querySelector(".overview-number-value");if(value&&value.style)value.style.fontSize="";
   n.setAttribute("data-compact","false");
   var line=parseFloat(window.getComputedStyle(n).lineHeight);
   // Unusually long weather descriptions keep the original size/wrapping.

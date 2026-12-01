@@ -482,7 +482,7 @@ def main():
                 visual=os.environ.get("KHD_VISUAL_OUTPUT")
                 # Compare the same DOM with rc.45 and the new spatial allocation.
                 # The upper sections grow, driving moves down, and household space shrinks.
-                geometry = """return Array.from(document.querySelectorAll('#displayHeader,.overview-bus,.overview-driving,.overview-driving-map,.overview-home,#settings')).map(n=>{var r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height];})"""
+                geometry = """return ['#displayHeader','.overview-bus','.overview-driving','.overview-driving-map','.overview-home','#settings'].flatMap(s=>Array.from(document.querySelectorAll(s))).map(n=>{var r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height];})"""
                 js("document.getElementById('overviewKeyTypography').sheet.disabled=true;window.dispatchEvent(new Event('resize'))")
                 baseline_geometry=js(geometry)
                 if visual:
