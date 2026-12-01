@@ -928,7 +928,7 @@ function fitOverviewFastestType(){
     if(!n||!n.style||!row.clientHeight)continue;
     var longDuration=time.getAttribute("data-long-duration")==="true";
     n.style.fontSize="";
-    var size=parseFloat(window.getComputedStyle(n).fontSize),floor=wideOverview()?(longDuration?34:32):(longDuration?26:28);
+    var size=parseFloat(window.getComputedStyle(n).fontSize),floor=wideOverview()?(longDuration?34:38):(longDuration?26:28);
     if(size<=floor)continue;
     // Compare against the previously published geometry. Never let a larger
     // glyph expand its line or introduce scrollable overflow.
