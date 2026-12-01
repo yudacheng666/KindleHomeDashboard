@@ -1,5 +1,14 @@
 # 有效技术证据
-## 未越狱 Kindle 原生浏览器预览（2026-12-01）
+## KPW2 / DP75SDI 实机基准与未越狱浏览器（2026-12-01）
+- 用户提供的设备信息：Kindle Paperwhite 第六代（Paperwhite 2 / KPW2 / PW2），机身 DP75SDI，固件 5.12.2.2；6 英寸，758×1024 原生屏幕像素，212 PPI，Wi-Fi。公开项目只记录设备型号/固件和设计所需的显示几何，不记录存储余量等易变化信息。
+- [Amazon Paperwhite 第2版官方用户指南](https://kindle.s3.amazonaws.com/UserGuide/Paperwhite/Kindle_Paperwhite_User_Guide_enUS.pdf)确认屏幕 6 英寸、758×1024、212 dpi，机身约169×117×9.16 mm。
+- [Kindle 型号浏览器实测表](https://zenn.dev/ie4/scraps/4b28acd3cc4b94)明确列出 Paperwhite 2（DP75SDI）的浏览器 documentElement.clientWidth/clientHeight 为758×897。按屏幕高度1024计算，浏览器原生界面合计占用127px；宽度没有减少。该表未注明测试固件，故作为同型号公开测量基准，仍需避免宣称已在用户的5.12.2.2实体上逐像素验证。
+- [Paperwhite 1–3 边框尺寸参考](https://blog.the-ebook-reader.com/2024/03/12/narrow-bezels-vs-wide-bezels-which-do-you-prefer/)：侧边约13mm、顶部约19mm、底部约26mm；[官方机身尺寸](https://kindle.s3.amazonaws.com/UserGuide/Paperwhite/Kindle_Paperwhite_User_Guide_enUS.pdf)约117×169×9.16mm。将机身尺寸作为外壳比例，屏幕像素区独立为758×1024；屏幕物理宽约90.8mm，左右边框约13.1mm；底部边框按官方机身总高及顶部19mm计算约27mm，与公开约26mm测量的取整差异一致。
+- 本项目实际展示页在 display.html 中将 body 设为 padding:4px，预览复用同一页面，因此网页内容四边留白为4 CSS px；不得再额外叠加12px等虚构边距。
+- 预览分层：整机外壳117×169mm比例；屏幕758×1024；未越狱浏览器原生顶部区域合计127px（内部状态/按钮栏的视觉分行只为界面还原，不能把32/95px声称为独立实测）；真实同源 iframe 758×897；网页内边距4px。原生浏览器参考[2013 Paperwhite浏览器实拍](https://www.techtudo.com.br/review/kindle-paperwhite.ghtml)及[Paperwhite 2 使用指南](https://kindle.s3.amazonaws.com/UserGuide/Paperwhite_V2/Kindle_Paperwhite_V2_UserGuide_US.pdf)；控件外观按同代界面，非交互系统控件。
+- 不越狱、不改固件、不新增服务或遥测。桌面预览只是同源网页与静态原生UI外观模拟；系统状态/工具栏控件不执行设备操作。真实KPW2 5.12.2.2实机的 viewport、原生UI细节仍待设备现场验证。
+
+## ## 未越狱 Kindle 原生浏览器预览（2026-12-01）
 - [Paperwhite 3（第7代，5.16.2.1.1）开发者实测](https://thorgalle.me/notes/documentation-for-the-kindle-browser)：屏幕1072×1448，documentElement.clientWidth/Height=1072×1268，实际可用1072×1231；总不可用高217px（14.99%），报告与实际相差37px；原生滚动条可能覆盖内容。不能将217全归为工具栏或据此推断四边留白。
 - [Paperwhite 第12代，5.20.1.0.2 实测](https://github.com/CuriousHelvetica/kindle-lab)：2026-11-09记录屏幕636×848 CSS px，可用636×740 CSS px，DPR=2；高度差108 CSS px（12.74%）。[Scribe 第1代，5.18.6 浏览器检测报告](https://gist.github.com/keheliya/45d732a3a464dd7fd0fe107b218ac454)：屏幕930×1240，viewport915×1132；宽差15、高差108，报告不提供逐边归属。不同型号/固件的屏幕及网页尺寸、像素比不通用；报告值为第三方设备实测，非本机实测。
 - [Liliputing 2023-11-07 第11代 Paperwhite 原机照片对照](https://liliputing.com/amazons-kindle-web-browser-is-actually-usable-now/) 与 [Android Authority 2023-11-08](https://www.androidauthority.com/amazon-kindle-web-browser-update-3383765/) 证实5.16.4前后浏览器变化。照片可确认原生状态栏、返回/前进、地址栏、菜单及关闭按钮等外观，非逐像素四边校准；不可按通用五等宽按钮替代。公开资料未核实本项目设备具体型号/固件、逐边实际留白及原生控件坐标。
