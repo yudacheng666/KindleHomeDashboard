@@ -496,11 +496,11 @@ def main():
                 print("Fastest driving font after fit:",js("return parseFloat(getComputedStyle(document.querySelector('.driving-fast .overview-number-value')).fontSize)"),flush=True)
                 # KPW2 screenshot regressions for bus state, aligned weather, first driving time.
                 assert js("""return (function(){
-                  var state=document.querySelector('.overview-bus-slots .overview-bus-eta.overview-bus-state');
+                  var state=document.querySelector('.overview-bus-state');
                   var weather=document.querySelector('#overviewWeather .weather-main'),temp=weather.querySelector('.overview-weather-temperature'),desc=weather.querySelector('.overview-weather-description');
                   var drive=document.querySelector('.overview-driving-card .driving-fast'),time=drive.querySelector('.driving-route-time'),next=document.querySelectorAll('.overview-driving-card .driving-route-row:not(.driving-fast) .driving-route-time');
                   var a=temp.getBoundingClientRect(),b=desc.getBoundingClientRect(),w=weather.getBoundingClientRect();
-                  return parseFloat(getComputedStyle(state).fontSize)>=25&&state.scrollWidth<=state.clientWidth+1&&state.scrollHeight<=state.clientHeight+1
+                  return !!state&&!!drive&&!!time&&next.length>0&&parseFloat(getComputedStyle(state).fontSize)>=25&&state.scrollWidth<=state.clientWidth+1&&state.scrollHeight<=state.clientHeight+1
                     &&a.left>=w.left&&b.right<=w.right+1&&Math.abs(a.top-b.top)<=3&&parseFloat(getComputedStyle(desc).fontSize)>=22
                     &&parseFloat(getComputedStyle(time).fontSize)>=21&&parseFloat(getComputedStyle(time.querySelector('.overview-number-value')).fontSize)>=34
                     &&time.scrollWidth<=time.clientWidth+1&&drive.scrollWidth<=drive.clientWidth+1
