@@ -555,6 +555,18 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
   .overview-page .overview-driving-card .driving-route-time .overview-number-value{font-size:14px;line-height:18px}
   .overview-page .overview-driving-card .driving-route-time .overview-number-unit{font-size:12px;line-height:18px}
 }
+/* Cached data keeps its warning and a smaller but unclipped numeric row.
+   Explicit number and unit boxes avoid mixed-font inline baseline overflow. */
+@media(min-width:560px) and (min-height:550px){
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state),
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font:normal 18px/42px Arial,sans-serif}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-value{display:inline-block;font-size:32px;font-weight:bold;line-height:42px;vertical-align:top}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state) .overview-number-value{display:inline-block;font-size:28px;font-weight:bold;line-height:42px;vertical-align:top}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{display:inline-block;font-size:24px;line-height:42px;vertical-align:top}
+}
+@media(min-width:560px) and (min-height:800px){
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:36px}
+}
 </style></head>
 <body><div id="login"><h1>家庭看板</h1><p>公交与家庭统一展示原型 · 本地网络</p><label for="token">只读访问令牌</label><input id="token" type="password" maxlength="128" autocomplete="off"><button id="connect" type="button">连接</button></div>
 <p id="status" class="status" role="status"></p>
