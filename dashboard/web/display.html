@@ -478,6 +478,15 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
 #overviewWeather .weather-main[data-compact="true"] .overview-weather-condition{font-size:16px}
 @media(min-width:560px) and (min-height:550px){
   #overviewWeather .weather-main{height:64.6px;min-height:64.6px;line-height:64.6px}
+  .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:72px;line-height:74px;font-family:Arial,sans-serif}
+  .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:60px;line-height:74px;font-family:Arial,sans-serif}
+  .overview-bus-eta:not(.overview-bus-state){line-height:74px}
+  .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{line-height:74px}
+  .overview-page .overview-bus-time,.overview-page .overview-bus-details{font-size:18px;line-height:24px;max-height:24px;white-space:nowrap}
+  .overview-page .overview-bus-status{font-size:17px;line-height:24px;max-height:24px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{line-height:inherit;vertical-align:baseline}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta:not(.overview-bus-state){height:42px;line-height:42px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:inherit;line-height:inherit;display:inline;vertical-align:baseline}
   #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-value{font-size:64px;line-height:1}
   #overviewWeather .weather-main[data-compact="true"] .overview-weather-value{font-size:48px;line-height:1}
   #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-degree,
