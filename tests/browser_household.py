@@ -792,7 +792,8 @@ def main():
                 assert len(values)==2 and [v["font"] for v in values]==[80,66] and all(v["numbers"]==1 and all(s<=b+1 for s,b in zip(v["scroll"],v["box"])) for v in values), values
                 bus.poller.last=replace(live_snapshot,status="stale")
                 assert overview_bus_geometry("数据未更新")==[168,168,10]
-                assert [v["font"] for v in js(bus_type_metrics)]==[32,28]
+                stale_values=js(bus_type_metrics)
+                assert [v["font"] for v in stale_values]==[32,28] and all(all(s<=b+1 for s,b in zip(v["scroll"],v["box"])) for v in stale_values), stale_values
                 wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.clearDeviceMetricsOverride","params":{}})
                 wd("/session/"+sid+"/window/rect", {"width":320,"height":640})
                 # Exercise the real text-measurement path with fictional long names.
