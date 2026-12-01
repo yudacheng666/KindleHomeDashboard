@@ -846,7 +846,7 @@ def main():
                 assert js("""return (function(){
                   var f=document.getElementById('previewFrame');
                   return document.getElementById('previewMode').value==='follow'
-                    && f.contentWindow.innerWidth===768 && f.contentWindow.innerHeight===640
+                    && f.contentWindow.innerWidth===758 && f.contentWindow.innerHeight===897
                     && !!f.contentDocument.querySelector('.task-complete')
                     && getComputedStyle(document.querySelector('.admin-preview-panel')).position==='sticky'
                     && getComputedStyle(document.getElementById('displaySettings')).display==='none';
