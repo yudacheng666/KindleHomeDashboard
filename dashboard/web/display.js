@@ -915,6 +915,10 @@ function fitOverviewWeatherType(){
   var value=n.querySelector&&n.querySelector(".overview-weather-value"),description=n.querySelector&&n.querySelector(".overview-weather-condition");
   if(value&&value.style)value.style.fontSize="";
   n.setAttribute("data-compact","false");
+  // Match the clock's actual line box at every viewport instead of guessing a
+  // fixed weather-row height; this keeps the two header columns aligned.
+  var clock=overviewRoots.clock,clockStyle=clock&&window.getComputedStyle(clock),clockLine=clockStyle&&clockStyle.lineHeight;
+  if(clockLine&&clockLine!=="normal"){n.style.height=clockLine;n.style.minHeight=clockLine;n.style.lineHeight=clockLine;}
   var line=parseFloat(window.getComputedStyle(n).lineHeight);
   // Long conditions use the compact type scale instead of clipping the temperature row.
   if(n.getBoundingClientRect().height>line+1||n.scrollWidth>n.clientWidth+1||(description&&description.scrollHeight>description.clientHeight+1))n.setAttribute("data-compact","true");
