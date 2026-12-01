@@ -789,7 +789,7 @@ def main():
                     wd("/session/"+sid+"/window/rect", {"width":width,"height":640})
                     bus.poller.last=live_snapshot
                     baseline=overview_bus_geometry("预计")
-                    assert baseline==([156,156,10] if width==480 else [200,200,10])
+                    assert baseline==([156,156,10] if width==480 else ([144,144,10] if js("return innerHeight<=520") else [200,200,10]))
                     for state,expected in [(replace(live_snapshot,vehicles=live_snapshot.vehicles[:1],scheduled_departures=1,departure_plans=({"time":"23:59","imminent":False},)),"计划"),(replace(live_snapshot,vehicles=(),scheduled_departures=0,departure_plans=()),"暂无车辆"),(replace(live_snapshot,status="stale"),"数据未更新"),(replace(live_snapshot,status="expired",vehicles=(),departure_plans=()),"数据已过期")]:
                         bus.poller.last=state
                         assert overview_bus_geometry(expected)==baseline
