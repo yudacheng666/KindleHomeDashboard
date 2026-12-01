@@ -838,6 +838,12 @@ def main():
                     && !!document.querySelector('.admin-preview-panel');
                 })()""")
                 assert js("return document.querySelectorAll('.admin-nav a[aria-current=page]').length===1 && document.documentElement.scrollWidth<=window.innerWidth")
+                # Default preview is portrait, with one uniform outer scale.
+                wait(lambda:js("var f=document.getElementById('previewFrame');return f&&f.contentWindow.innerWidth===600&&f.contentWindow.innerHeight===800&&f.contentDocument.querySelector('.overview-driving')"))
+                assert js("""var f=document.getElementById('previewFrame'),r=f.getBoundingClientRect(),d=f.contentDocument,c=d.getElementById('displayContent');return Math.abs(r.width/r.height-.75)<.001&&r.width<600&&c.clientHeight===792&&c.scrollHeight<=c.clientHeight+1""")
+                if visual:
+                    with open(os.path.join(visual,"overview-admin-portrait.png"),"wb") as f:
+                        f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
                 # Old route is retained only as a redirect into poster management.
                 go_admin("/admin/display")
                 wait(lambda:js("return location.pathname==='/admin/family' && location.hash==='#posters'"))
@@ -846,7 +852,9 @@ def main():
                 assert js("""return (function(){
                   var f=document.getElementById('previewFrame');
                   return document.getElementById('previewMode').value==='follow'
-                    && f.contentWindow.innerWidth===768 && f.contentWindow.innerHeight===640
+                    && f.contentWindow.innerWidth===600 && f.contentWindow.innerHeight===800
+                    && Math.abs(f.getBoundingClientRect().width/f.getBoundingClientRect().height-.75)<.001
+                    && document.getElementById('previewDimensions').textContent.indexOf('默认竖屏示例')===0
                     && !!f.contentDocument.querySelector('.task-complete')
                     && getComputedStyle(document.querySelector('.admin-preview-panel')).position==='sticky'
                     && getComputedStyle(document.getElementById('displaySettings')).display==='none';
@@ -904,9 +912,19 @@ def main():
                 assert js("var f=document.getElementById('previewFrame'),a=f.getBoundingClientRect();return Math.abs(a.width/a.height-.75)<.001&&a.width<600")
                 click("previewOne")
                 assert js("var f=document.getElementById('previewFrame');return f.getBoundingClientRect().width===600&&f.getBoundingClientRect().height===800")
+                # A distinct custom portrait survives navigation, but reset restores the default.
+                js("document.getElementById('previewWidth').value='480';document.getElementById('previewHeight').value='720'")
+                click("previewApply")
+                go_admin("/admin/system")
+                wait(lambda:js("var f=document.getElementById('previewFrame');return f&&f.contentWindow.innerWidth===480&&f.contentWindow.innerHeight===720"))
+                assert js("return document.getElementById('previewWidth').value==='480'&&document.getElementById('previewHeight').value==='720'&&document.getElementById('previewDimensions').textContent.indexOf('自定义')===0")
+                assert js("var f=document.getElementById('previewFrame'),r=f.getBoundingClientRect();return Math.abs(r.width/r.height-2/3)<.001")
                 click("previewDefaults")
-                wait(lambda:js("var f=document.getElementById('previewFrame');return f.contentWindow.innerWidth===768&&f.contentWindow.innerHeight===640"))
-                assert js("return document.getElementById('previewMode').value==='follow'&&document.getElementById('previewWidth').value==='768'&&document.getElementById('previewHeight').value==='640'&&document.getElementById('previewFit').getAttribute('aria-pressed')==='true'&&document.getElementById('previewDevice').classList.contains('device-bezel')")
+                wait(lambda:js("var f=document.getElementById('previewFrame');return f.contentWindow.innerWidth===600&&f.contentWindow.innerHeight===800"))
+                assert js("return document.getElementById('previewMode').value==='follow'&&document.getElementById('previewWidth').value==='600'&&document.getElementById('previewHeight').value==='800'&&document.getElementById('previewFit').getAttribute('aria-pressed')==='true'&&document.getElementById('previewDevice').classList.contains('device-bezel')&&localStorage.getItem('khd-preview-viewport-v2')===null")
+                go_admin("/admin")
+                wait(lambda:js("var f=document.getElementById('previewFrame');return f&&f.contentWindow.innerWidth===600&&f.contentWindow.innerHeight===800"))
+                assert js("return document.getElementById('previewDimensions').textContent.indexOf('默认竖屏示例')===0")
                 # Module routes all keep the same persistent preview and select their matching display.
                 go_admin("/admin/weather")
                 wait(lambda:text_in("weatherSettingStatus","已读取"))
