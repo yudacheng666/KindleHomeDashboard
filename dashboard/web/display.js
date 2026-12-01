@@ -917,9 +917,26 @@ function fitOverviewWeatherType(){
   // Unusually long weather descriptions keep the original size/wrapping.
   if(n.getBoundingClientRect().height>line+1||n.scrollWidth>n.clientWidth+1)n.setAttribute("data-compact","true");
 }
+function fitOverviewFastestType(){
+  var root=overviewRoots.driving;
+  if(!root||!root.querySelectorAll||!window.getComputedStyle)return;
+  var rows=root.querySelectorAll(".driving-fast.driving-route-row");
+  for(var i=0;i<rows.length;i++){
+    var row=rows[i],time=row.querySelector(".driving-route-time"),n=time&&time.querySelector(".overview-number-value");
+    if(!n||!n.style||!row.clientHeight||time.getAttribute("data-long-duration")==="true")continue;
+    n.style.fontSize="";
+    var size=parseFloat(window.getComputedStyle(n).fontSize),floor=wideOverview()?32:28;
+    // Keep the approved route row and map geometry; reduce only the enlarged
+    // number if the actual browser's font metrics exceed the existing row.
+    while(size>floor&&(row.scrollHeight>row.clientHeight+2||time.scrollWidth>time.clientWidth+1)){
+      size=Math.max(floor,size-2);n.style.fontSize=size+"px";
+    }
+  }
+}
 function fitOverviewViewport(){
   fitOverviewBusHeading();
   fitOverviewWeatherType();
+  fitOverviewFastestType();
   if(settingsOpen)updateViewportInfo();
   var c=el("displayContent"),d=overviewRoots.driving,h=overviewRoots.home;
   if(!d||!h||!d.style||!h.style||!c.clientHeight||!c.getBoundingClientRect)return;
