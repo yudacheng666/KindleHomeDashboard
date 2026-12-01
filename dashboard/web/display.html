@@ -136,9 +136,6 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
 .driving-route-distance{text-align:right}
 .driving-map-frame{position:relative;display:block;min-height:52px;max-width:100%}.overview-driving-map .driving-map-frame{display:inline-block;vertical-align:top}.driving-map-frame .driving-reverse{position:absolute;left:3px;bottom:18px;z-index:1;box-sizing:border-box;width:34px;height:30px;min-width:0;min-height:0;margin:0;padding:0;line-height:28px;font-size:23px;font-weight:bold;border:1px solid #555;border-radius:4px;background:#fff;color:#111}.driving-map-frame .driving-reverse:disabled{opacity:.6}
 .overview-page .overview-driving-card .driving-fast{font-size:18px;font-weight:bold}
-@media(min-width:700px) and (min-height:700px){
-  .overview-page .overview-driving-card .driving-fast .driving-route-time{font-size:20px;line-height:1.05}
-}
 .overview-page .overview-driving-card .driving-foot{font-size:16px;line-height:1.2;margin:2px 0;word-wrap:break-word}
 .overview-driving-link{display:block;min-height:27px;font-size:16px;line-height:1.2;margin:1px 0}
 .overview-home{position:relative;box-sizing:border-box;border-top:1px solid #555;width:100%;overflow:hidden}
@@ -190,10 +187,6 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
 #displayHeader.overview-header #overviewWeather{display:table-cell;width:50%;box-sizing:border-box;vertical-align:top;padding:2px 0 2px 6px;border-left:1px solid #aaa;text-align:left;word-wrap:break-word}
 #overviewWeather{font-size:18px;line-height:1.2;padding:0 0 2px}
 #overviewWeather .overview-weather-line{display:block}
-#overviewWeather .weather-main{display:table;width:100%;table-layout:auto;white-space:nowrap}
-#overviewWeather .overview-weather-temperature,#overviewWeather .overview-weather-description{display:table-cell;vertical-align:middle}
-#overviewWeather .overview-weather-temperature{white-space:nowrap;padding-right:5px}
-#overviewWeather .overview-weather-description{font-size:24px;line-height:1.15;font-weight:normal;white-space:normal;word-wrap:break-word}
 #overviewWeather .weather-main,#overviewWeather .overview-weather-status,#date .overview-clock{display:block;border:0;background:white;color:#111;text-align:left;min-height:0;padding:0;margin:0;font-family:inherit;font-size:24px;line-height:1.2;font-weight:bold;vertical-align:baseline;white-space:normal}
 #overviewWeather .overview-weather-status{font-size:17px}
 #overviewWeather .weather-summary,#date .overview-day{display:block;font-family:inherit;font-size:16px;font-weight:normal;line-height:1.2;margin:1px 0 0;vertical-align:baseline}
@@ -217,7 +210,7 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
 .overview-bus-slots .overview-bus-slot{display:table-cell;width:50%;box-sizing:border-box;vertical-align:top;border-bottom:0;padding:2px 5px 2px 0}
 .overview-bus-slots .overview-bus-slot+.overview-bus-slot{border-left:1px solid #aaa;padding:2px 0 2px 6px}
 .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta{font-size:26px}
-.overview-bus-slots .overview-bus-slot:first-child .overview-bus-state{font-size:25px;line-height:32px}
+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-state{font-size:20px}
 .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta{font-size:20px}
 .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-state{font-size:18px}
 .overview-bus-line{display:block}
@@ -465,6 +458,70 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
   .overview-page .task-date,.overview-page .overview-menu .menu-date{font-size:20px}
   .overview-page .task-row,.overview-page .overview-menu .menu-meal{font-size:22px;line-height:1.2}
   .overview-page .overview-task-marker .overview-task-circle,.overview-task-inactive{font-size:24px}
+}
+</style><style id="overviewKpw2Readability">
+/* KPW2 real-device feedback: keep temperature components aligned and readable. */
+#overviewWeather .weather-main{display:table;table-layout:auto;width:100%;height:48px;min-height:48px;box-sizing:border-box;padding:0;border:0;line-height:48px;overflow:hidden;text-align:left;white-space:normal}
+#overviewWeather .overview-weather-temperature{display:table-cell;width:1%;padding-right:8px;white-space:nowrap;vertical-align:middle}
+#overviewWeather .overview-weather-value{display:inline-block;font-size:40px;line-height:1;vertical-align:middle;font-weight:bold;font-family:Arial,sans-serif}
+#overviewWeather .overview-weather-degree{display:inline-block;margin-left:3px;font-size:18px;line-height:1;vertical-align:middle;font-weight:normal}
+#overviewWeather .overview-weather-condition{display:table-cell;padding-left:8px;vertical-align:middle;font-size:18px;line-height:1.15;font-weight:normal;white-space:normal;word-wrap:break-word}
+#overviewWeather .weather-main[data-compact="true"] .overview-weather-value{font-size:30px}
+#overviewWeather .weather-main[data-compact="true"] .overview-weather-degree,
+#overviewWeather .weather-main[data-compact="true"] .overview-weather-condition{font-size:16px}
+@media(min-width:560px) and (min-height:550px){
+  #overviewWeather .weather-main{height:64.6px;min-height:64.6px;line-height:64.6px}
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-value{font-size:64px;line-height:1}
+  #overviewWeather .weather-main[data-compact="true"] .overview-weather-value{font-size:48px;line-height:1}
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-degree,
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-condition{font-size:24px}
+  #overviewWeather .weather-main[data-compact="true"] .overview-weather-value{font-size:48px}
+  #overviewWeather .weather-main[data-compact="true"] .overview-weather-degree,
+  #overviewWeather .weather-main[data-compact="true"] .overview-weather-condition{font-size:20px}
+  /* Long durations used to fall back to 32px; retain a width-fit floor. */
+  .overview-driving-card .driving-fast .driving-route-time[data-long-duration="true"] .overview-number-value{font-size:36px}
+}
+/* The first vehicle is primary; apply the larger state only on the tall
+   portrait viewport used by the KPW2 browser, without changing compact previews. */
+@media(min-width:560px) and (min-height:800px){
+  /* Give the actual glyphs a full line box. The 168px bus budget is unchanged. */
+  .overview-page .overview-driving-card .driving-fast.driving-route-row{line-height:1.3}
+  .overview-page .overview-driving-card .driving-fast .driving-route-time{width:56%;white-space:nowrap;line-height:1.1}
+  .overview-driving-card .driving-fast .driving-route-time:not([data-long-duration="true"]) .overview-number-value{font-size:48px;line-height:1.1;vertical-align:middle}
+  .overview-driving-card .driving-fast .driving-route-time[data-long-duration="true"] .overview-number-value{font-size:40px;line-height:1.1;vertical-align:middle}
+  .overview-driving-card .driving-fast .driving-route-time .overview-number-unit{font-size:20px;line-height:1.1;vertical-align:middle}
+  .overview-bus-slots .overview-bus-slot:first-child .overview-bus-state{font-size:36px;line-height:46px}
+  .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:72px;line-height:74px;font-family:Arial,sans-serif}
+  .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:60px;line-height:74px;font-family:Arial,sans-serif}
+  .overview-bus-eta:not(.overview-bus-state){line-height:74px}
+  .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{line-height:74px}
+  .overview-page .overview-bus-time,.overview-page .overview-bus-details{font-size:18px;line-height:24px;max-height:24px;white-space:nowrap}
+  .overview-page .overview-bus-status{font-size:17px;line-height:24px;max-height:24px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta:not(.overview-bus-state) .overview-number-value{line-height:inherit;font-family:Arial,sans-serif}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{line-height:inherit;vertical-align:baseline}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta{height:42px;line-height:42px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:36px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:inherit;line-height:inherit}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:inherit;line-height:inherit}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{font-size:24px}
+}
+@media(min-width:421px) and (max-width:559px){
+  #overviewWeather .weather-main{height:48px;min-height:48px;line-height:48px}
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-value{font-size:40px;line-height:1}
+  #overviewWeather .weather-main[data-compact="true"] .overview-weather-value{font-size:30px;line-height:1}
+  #overviewWeather .overview-weather-degree,#overviewWeather .overview-weather-condition{font-size:18px}
+}
+@media(max-width:420px){
+  #overviewWeather .weather-main{height:42px;min-height:42px;line-height:42px}
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-value{font-size:36px;line-height:1}
+  #overviewWeather .weather-main[data-compact="true"] .overview-weather-value{font-size:30px;line-height:1}
+  #overviewWeather .overview-weather-degree,#overviewWeather .overview-weather-condition{font-size:18px}
+}
+@media(max-width:360px){
+  #overviewWeather .weather-main{height:32px;min-height:32px;line-height:32px}
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-value{font-size:28px;line-height:1}
+  #overviewWeather .weather-main[data-compact="true"] .overview-weather-value{font-size:24px;line-height:1}
+  #overviewWeather .overview-weather-degree,#overviewWeather .overview-weather-condition{font-size:16px}
 }
 </style></head>
 <body><div id="login"><h1>家庭看板</h1><p>公交与家庭统一展示原型 · 本地网络</p><label for="token">只读访问令牌</label><input id="token" type="password" maxlength="128" autocomplete="off"><button id="connect" type="button">连接</button></div>

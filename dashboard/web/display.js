@@ -912,30 +912,47 @@ function fitOverviewWeatherType(){
   if(!root||!root.querySelector)return;
   var n=root.querySelector(".weather-main");
   if(!n||!n.getBoundingClientRect||!window.getComputedStyle)return;
-  var value=n.querySelector&&n.querySelector(".overview-number-value");if(value&&value.style)value.style.fontSize="";
+  var value=n.querySelector&&n.querySelector(".overview-weather-value"),description=n.querySelector&&n.querySelector(".overview-weather-condition");
+  if(value&&value.style)value.style.fontSize="";
   n.setAttribute("data-compact","false");
+  // Match the clock's actual line box at every viewport instead of guessing a
+  // fixed weather-row height; this keeps the two header columns aligned.
+  var clock=overviewRoots.clock,clockStyle=clock&&window.getComputedStyle(clock),clockLine=clockStyle&&clockStyle.lineHeight;
+  if(clockLine&&clockLine!=="normal"){n.style.height=clockLine;n.style.minHeight=clockLine;n.style.lineHeight=clockLine;}
   var line=parseFloat(window.getComputedStyle(n).lineHeight);
-  // Unusually long weather descriptions keep the original size/wrapping.
-  if(n.getBoundingClientRect().height>line+1||n.scrollWidth>n.clientWidth+1)n.setAttribute("data-compact","true");
+  // Long conditions use the compact type scale instead of clipping the temperature row.
+  if(n.getBoundingClientRect().height>line+1||n.scrollWidth>n.clientWidth+1||(description&&description.scrollHeight>description.clientHeight+1))n.setAttribute("data-compact","true");
 }
 function fitOverviewFastestType(){
   var root=overviewRoots.driving;
   if(!root||!root.querySelectorAll||!window.getComputedStyle)return;
   var rows=root.querySelectorAll(".driving-fast.driving-route-row");
   for(var i=0;i<rows.length;i++){
-    var row=rows[i],time=row.querySelector(".driving-route-time"),n=time&&time.querySelector(".overview-number-value");
-    if(!n||!n.style||!row.clientHeight||time.getAttribute("data-long-duration")==="true")continue;
-    n.style.fontSize="";
-    var size=parseFloat(window.getComputedStyle(n).fontSize),floor=wideOverview()?32:28;
+    var row=rows[i],time=row.querySelector(".driving-route-time"),numbers=time&&time.querySelectorAll(".overview-number-value");
+    if(!numbers||!numbers.length||!row.clientHeight)continue;
+    var longDuration=time.getAttribute("data-long-duration")==="true",size=Infinity;
+    for(var j=0;j<numbers.length;j++){
+      numbers[j].style.fontSize="";
+      size=Math.min(size,parseFloat(window.getComputedStyle(numbers[j]).fontSize));
+    }
+    var tallPortrait=wideOverview()&&window.innerHeight>=800,floor=wideOverview()?(longDuration?(tallPortrait?34:28):(tallPortrait?38:32)):(longDuration?26:28);
+    function setNumberSize(px){for(var k=0;k<numbers.length;k++)numbers[k].style.fontSize=px+"px";}
+    // Tall portrait has room for a genuinely larger first row. Fit width,
+    // including every numeric fragment, rather than comparing to the old
+    // small row height. Keep maps and secondary rows unchanged.
+    if(tallPortrait){
+      while(size>24&&time.scrollWidth>time.clientWidth+1){size-=2;setNumberSize(size);}
+      continue;
+    }
     if(size<=floor)continue;
-    // Compare against the previously published geometry. Never let a larger
-    // glyph expand its line or introduce scrollable overflow.
-    n.style.fontSize=floor+"px";
+    // Long durations contain multiple numeric fragments; size them together
+    // so the second number cannot protrude beyond the route row.
+    setNumberSize(floor);
     var baseHeight=row.clientHeight;
     for(var candidate=size;candidate>floor;candidate-=2){
-      n.style.fontSize=candidate+"px";
+      setNumberSize(candidate);
       if(row.clientHeight<=baseHeight+1&&row.scrollHeight<=row.clientHeight+2&&time.scrollWidth<=time.clientWidth+1)break;
-      n.style.fontSize=floor+"px";
+      setNumberSize(floor);
     }
   }
 }
@@ -953,7 +970,7 @@ function fitOverviewHeroWidth(){
   }
   fit(clock,clock,24,false);
   var temp=weather&&weather.querySelector(".weather-main");
-  if(temp&&temp.getAttribute("data-compact")!=="true")fit(temp.querySelector(".overview-number-value"),temp,24,false);
+  if(temp&&temp.getAttribute("data-compact")!=="true")fit(temp.querySelector(".overview-weather-value"),temp,24,false);
   var etas=bus.querySelectorAll(".overview-bus-eta:not(.overview-bus-state)");
   for(var i=0;i<etas.length;i++)fit(etas[i].querySelector(".overview-number-value"),etas[i],20,true);
 }
@@ -962,6 +979,16 @@ function fitOverviewViewport(){
   fitOverviewWeatherType();
   fitOverviewHeroWidth();
   fitOverviewFastestType();
+  if(wideOverview()&&window.innerHeight>=800&&overviewRoots.bus&&overviewRoots.bus.querySelectorAll&&window.getComputedStyle){
+    var lines=overviewRoots.bus.querySelectorAll(".overview-bus-time,.overview-bus-details,.overview-bus-status");
+    for(var k=0;k<lines.length;k++){
+      var item=lines[k];
+      if(!item.clientWidth||!item.clientHeight)continue;
+      item.style.fontSize="";
+      var font=parseFloat(window.getComputedStyle(item).fontSize);
+      while(font>14&&(item.scrollWidth>item.clientWidth+1||item.scrollHeight>item.clientHeight+1)){font--;item.style.fontSize=font+"px";}
+    }
+  }
   if(settingsOpen)updateViewportInfo();
   var c=el("displayContent"),d=overviewRoots.driving,h=overviewRoots.home;
   if(!d||!h||!d.style||!h.style||!c.clientHeight||!c.getBoundingClientRect)return;
@@ -1036,14 +1063,16 @@ function renderOverviewWeather(){
   if(key===overviewKeys.weather)return;
   overviewKeys.weather=key;clear(root);
   var line=append(root,"div","","overview-weather-line"),label=v.status==="disabled"?"天气未启用":v.status==="storage_error"?"天气配置或限额异常":c&&c.status==="available"?weatherNum(c.data.temp,"°")+"　"+c.data.text:"当前天气暂不可用";
-  var weather=overviewLink(line,c&&c.status==="available"&&v.status!=="disabled"&&v.status!=="storage_error"?"":label,function(){switchMode("weather");});
+  var weather=overviewLink(line,label,function(){switchMode("weather");});
   weather.className=c&&c.status==="available"&&v.status!=="disabled"&&v.status!=="storage_error"?"weather-main":"overview-weather-status";
   weather.title="天气详情";
   if(weather.className==="weather-main"){
-    clear(weather);
+    weather.setAttribute("aria-label",label);
+    clear(weather);weather.textContent="";
     var temperature=append(weather,"span","","overview-weather-temperature");
-    overviewNumberText(temperature,weatherNum(c.data.temp,"°"),true);
-    append(weather,"span","　"+c.data.text,"overview-weather-description");
+    append(temperature,"span",weatherNum(c.data.temp,""),"overview-weather-value overview-number-value");
+    append(temperature,"span","°","overview-weather-degree");
+    append(weather,"span",c.data.text||"","overview-weather-condition");
     append(line,"span","体感 "+weatherNum(c.data.feels,"°")+" · 湿度 "+weatherNum(c.data.humidity,"%"),"weather-summary");
   }
   weatherPages.forEach(function(p){var a=p.sections&&p.sections.alerts;
