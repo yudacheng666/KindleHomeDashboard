@@ -40,6 +40,8 @@ jobs:
           KHD_LAN_NETWORK: 192.168.1.0/24
         run: docker compose -f compose.release.yaml config --quiet
       - run: python3 -m unittest discover -s tests -v
+      - name: Install Chinese font for visual regression
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - run: |
           node tests/test_bus_ui.js
           node tests/test_home_ui.js
