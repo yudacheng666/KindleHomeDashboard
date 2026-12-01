@@ -695,7 +695,10 @@ function renderDrivingGroups(root,v,limit,summary){
         if(summary){
           var route=append(list,"div","","driving-route-row"+(i===0?" driving-fast":""));
           append(route,"span",String(i+1),"driving-route-number");
-          overviewNumberText(append(route,"span","","driving-route-time"),drivingDuration(r.seconds),true);
+          var duration=drivingDuration(r.seconds);
+          var routeTime=append(route,"span","","driving-route-time");
+          if(duration.indexOf("小时")>=0)routeTime.setAttribute("data-long-duration","true");
+          overviewNumberText(routeTime,duration,true);
           append(route,"span",(r.meters/1000).toFixed(1)+"km","driving-route-distance");
         }else{
           var text=(i+1)+"  "+drivingDuration(r.seconds);
@@ -909,29 +912,76 @@ function fitOverviewWeatherType(){
   if(!root||!root.querySelector)return;
   var n=root.querySelector(".weather-main");
   if(!n||!n.getBoundingClientRect||!window.getComputedStyle)return;
+  var value=n.querySelector&&n.querySelector(".overview-number-value");if(value&&value.style)value.style.fontSize="";
   n.setAttribute("data-compact","false");
   var line=parseFloat(window.getComputedStyle(n).lineHeight);
   // Unusually long weather descriptions keep the original size/wrapping.
   if(n.getBoundingClientRect().height>line+1||n.scrollWidth>n.clientWidth+1)n.setAttribute("data-compact","true");
 }
+function fitOverviewFastestType(){
+  var root=overviewRoots.driving;
+  if(!root||!root.querySelectorAll||!window.getComputedStyle)return;
+  var rows=root.querySelectorAll(".driving-fast.driving-route-row");
+  for(var i=0;i<rows.length;i++){
+    var row=rows[i],time=row.querySelector(".driving-route-time"),n=time&&time.querySelector(".overview-number-value");
+    if(!n||!n.style||!row.clientHeight||time.getAttribute("data-long-duration")==="true")continue;
+    n.style.fontSize="";
+    var size=parseFloat(window.getComputedStyle(n).fontSize),floor=wideOverview()?32:28;
+    if(size<=floor)continue;
+    // Compare against the previously published geometry. Never let a larger
+    // glyph expand its line or introduce scrollable overflow.
+    n.style.fontSize=floor+"px";
+    var baseHeight=row.clientHeight;
+    for(var candidate=size;candidate>floor;candidate-=2){
+      n.style.fontSize=candidate+"px";
+      if(row.clientHeight<=baseHeight+1&&row.scrollHeight<=row.clientHeight+2&&time.scrollWidth<=time.clientWidth+1)break;
+      n.style.fontSize=floor+"px";
+    }
+  }
+}
+function fitOverviewHeroWidth(){
+  if(!window.getComputedStyle)return;
+  var clock=overviewRoots.clock,bus=overviewRoots.bus,weather=overviewRoots.weather;
+  if(!clock||!clock.getBoundingClientRect||!bus||!bus.querySelectorAll)return;
+  function fit(number,line,floor,checkHeight){
+    if(!number||!line||!line.clientWidth)return;
+    number.style.fontSize="";
+    var size=parseFloat(window.getComputedStyle(number).fontSize);
+    while(size>floor&&(line.scrollWidth>line.clientWidth+1||(checkHeight&&line.scrollHeight>line.clientHeight+1))){
+      size=Math.max(floor,size-2);number.style.fontSize=size+"px";
+    }
+  }
+  fit(clock,clock,24,false);
+  var temp=weather&&weather.querySelector(".weather-main");
+  if(temp&&temp.getAttribute("data-compact")!=="true")fit(temp.querySelector(".overview-number-value"),temp,24,false);
+  var etas=bus.querySelectorAll(".overview-bus-eta:not(.overview-bus-state)");
+  for(var i=0;i<etas.length;i++)fit(etas[i].querySelector(".overview-number-value"),etas[i],20,true);
+}
 function fitOverviewViewport(){
   fitOverviewBusHeading();
   fitOverviewWeatherType();
+  fitOverviewHeroWidth();
+  fitOverviewFastestType();
   if(settingsOpen)updateViewportInfo();
   var c=el("displayContent"),d=overviewRoots.driving,h=overviewRoots.home;
   if(!d||!h||!d.style||!h.style||!c.clientHeight||!c.getBoundingClientRect)return;
   // Allocate map height using the actual remaining viewport and both route lists.
-  // Keep at least 100px for the household headings/lists whenever possible.
-  // Only portrait wide viewports use this profile; other sizes keep existing CSS.
+  // The larger header/bus take priority. Reserve at least 52px for
+  // the compact household headings and scrollable lists where possible.
   var maps=d.querySelectorAll?d.querySelectorAll(".overview-driving-map"):[];
   if(maps.length){
     var mapHeight="";
     if(wideOverview()){
       var current=maps[0].getBoundingClientRect().height;
       var overhead=d.getBoundingClientRect().height-current;
-      var available=c.getBoundingClientRect().bottom-9-d.getBoundingClientRect().top-overhead-100;
+      var sheet=el("overviewKeyTypography"),expanded=!sheet.sheet||!sheet.sheet.disabled;
+      var available=c.getBoundingClientRect().bottom-9-d.getBoundingClientRect().top-overhead-(expanded?52:100);
       var width=maps[0].clientWidth;
       if(width)mapHeight=Math.max(60,Math.floor(Math.min(width*0.62,240,available)))+"px";
+    }else if(window.innerWidth>420){
+      var oldHeight=maps[0].getBoundingClientRect().height,extra=d.getBoundingClientRect().height-oldHeight;
+      var room=c.getBoundingClientRect().bottom-9-d.getBoundingClientRect().top-extra-52;
+      if(room<140)mapHeight=Math.max(60,Math.floor(room))+"px";
     }
     for(var i=0;i<maps.length;i++){
       if(maps[i].style.height!==mapHeight)maps[i].style.height=mapHeight;

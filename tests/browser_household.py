@@ -399,6 +399,7 @@ def main():
                   })""")
                 assert not text_in("body","已知拥堵") and not text_in("body","路况未知")
                 assert js("return Array.from(document.querySelectorAll('#body .overview-driving-routes')).every(function(n){return /km/.test(n.textContent)&&/分钟/.test(n.textContent);})")
+                print("Initial overview geometry:",js("""return {viewport:[innerWidth,innerHeight],cards:Array.from(document.querySelectorAll('#body .overview-driving-card')).map(n=>n.getBoundingClientRect().toJSON()),maps:Array.from(document.querySelectorAll('#body .overview-driving-map')).map(n=>({rect:n.getBoundingClientRect().toJSON(),heading:n.parentNode.parentNode.querySelector('h2').getBoundingClientRect().toJSON()})),rows:Array.from(document.querySelectorAll('#body .driving-route-row')).map(n=>({text:n.textContent,height:n.clientHeight,scroll:n.scrollHeight,font:getComputedStyle(n).fontSize,numbers:Array.from(n.querySelectorAll('.overview-number-value')).map(x=>getComputedStyle(x).fontSize)}))}"""),flush=True)
                 assert js("""return (function(){
                   var cards=document.querySelectorAll('#body .overview-driving-card'),maps=document.querySelectorAll('#body .overview-driving-map'),rows=document.querySelectorAll('#body .driving-route-row');
                   if(cards.length!==2||maps.length!==2||rows.length!==6)return false;
@@ -446,7 +447,9 @@ def main():
                   var clock=document.querySelector("#date .overview-clock"),day=document.querySelector("#date .overview-day"),temp=document.querySelector("#overviewWeather .weather-main"),summary=document.querySelector("#overviewWeather .weather-summary");
                   if(!clock||!day||!temp||!summary)return false;
                   var same=function(a,b){var x=getComputedStyle(a),y=getComputedStyle(b);return ["fontFamily","fontSize","fontWeight","lineHeight"].every(function(k){return x[k]===y[k];})&&Math.abs(a.getBoundingClientRect().top-b.getBoundingClientRect().top)<=1;};
-                  return clock.nextElementSibling===day&&same(clock,temp)&&same(day,summary)&&parseFloat(getComputedStyle(clock).fontSize)>parseFloat(getComputedStyle(day).fontSize)&&getComputedStyle(day).fontWeight==="400";
+                  var number=temp.querySelector(".overview-number-value"),large=innerWidth>=560&&innerHeight>=550,medium=innerWidth>=421,split=clock.getAttribute("data-known")==="true"&&temp.getAttribute("data-compact")!=="true"&&number;
+                  var primary=split?parseFloat(getComputedStyle(clock).fontSize)>=(large?60:medium?40:28)&&parseFloat(getComputedStyle(number).fontSize)>=(large?64:medium?40:28)&&getComputedStyle(clock).fontFamily===getComputedStyle(temp).fontFamily&&getComputedStyle(clock).lineHeight===getComputedStyle(temp).lineHeight&&Math.abs(clock.getBoundingClientRect().top-temp.getBoundingClientRect().top)<=1&&clock.scrollWidth<=clock.clientWidth+1&&temp.scrollWidth<=temp.clientWidth+1:Math.abs(clock.getBoundingClientRect().top-temp.getBoundingClientRect().top)<=1;
+                  return clock.nextElementSibling===day&&primary&&same(day,summary)&&parseFloat(getComputedStyle(clock).fontSize)>parseFloat(getComputedStyle(day).fontSize)&&getComputedStyle(day).fontWeight==="400";
                 })()"""
                 assert js(header_type)
                 wait(lambda:text_in("body","Fictional future footer task"))
@@ -457,7 +460,7 @@ def main():
                 assert js(todo_alignment)
                 assert js("""return Array.from(document.querySelectorAll('.overview-menu .menu-meal')).every(function(row){
                   var a=row.querySelector('.menu-meal-label'),b=row.querySelector('.menu-dishes'),x=getComputedStyle(a),y=getComputedStyle(b);
-                  var expected=innerWidth>=560&&innerHeight>=550?'28px':innerWidth>=421?'24px':'19px';
+                  var expected=innerWidth>=421?'22px':'19px';
                   return ['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','color','verticalAlign'].every(function(k){return x[k]===y[k];})&&x.fontSize===expected&&x.fontWeight==='400'&&x.whiteSpace==='nowrap';
                 })""")
                 assert js("""var row=document.querySelector('.overview-todos .task-row'),circle=row&&row.querySelector('.overview-task-circle');return !!circle&&circle.textContent==='○'&&circle.getAttribute('aria-label')==='完成待办'&&row.firstElementChild.contains(circle)&&circle.getBoundingClientRect().right<=row.querySelector('.task-text').getBoundingClientRect().left+1""")
@@ -477,27 +480,28 @@ def main():
                 wait(lambda:js("return innerWidth===768&&innerHeight===640"))
                 js("window.dispatchEvent(new Event('resize'))")
                 visual=os.environ.get("KHD_VISUAL_OUTPUT")
-                # Disable only the new typography sheet on the same DOM and viewport.
-                # Compare real section and map geometry, not a hand-drawn preview.
-                geometry = """return Array.from(document.querySelectorAll('#displayHeader,.overview-bus,.overview-driving,.overview-driving-map,.overview-home,#settings')).map(n=>{var r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height];})"""
-                js("document.getElementById('overviewTypography').sheet.disabled=true;window.dispatchEvent(new Event('resize'))")
+                # Compare the same DOM with rc.45 and the new spatial allocation.
+                # The upper sections grow, driving moves down, and household space shrinks.
+                geometry = """return ['#displayHeader','.overview-bus','.overview-driving','.overview-driving-map','.overview-home','#settings'].flatMap(s=>Array.from(document.querySelectorAll(s))).map(n=>{var r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height];})"""
+                js("document.getElementById('overviewKeyTypography').sheet.disabled=true;window.dispatchEvent(new Event('resize'))")
                 baseline_geometry=js(geometry)
                 if visual:
                     os.makedirs(visual,exist_ok=True)
                     with open(os.path.join(visual,"overview-before-768x640.png"),"wb") as f:
                         f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
-                js("document.getElementById('overviewTypography').sheet.disabled=false;window.dispatchEvent(new Event('resize'))")
+                js("document.getElementById('overviewKeyTypography').sheet.disabled=false;window.dispatchEvent(new Event('resize'))")
                 candidate_geometry=js(geometry)
-                assert len(baseline_geometry)==len(candidate_geometry) and all(abs(a-b)<=1 for old,new in zip(baseline_geometry,candidate_geometry) for a,b in zip(old,new)), (baseline_geometry,candidate_geometry)
-                assert js("""var t=document.querySelector('#overviewWeather .weather-main'),c=document.querySelector('.overview-clock'),n=document.querySelector('.driving-fast .driving-route-time .overview-number-value'),u=document.querySelector('.driving-fast .driving-route-time .overview-number-unit');return !!t&&!!n&&!!u&&parseFloat(getComputedStyle(c).fontSize)===48&&parseFloat(getComputedStyle(t).fontSize)===48&&parseFloat(getComputedStyle(n).fontSize)===32&&parseFloat(getComputedStyle(u).fontSize)===18&&Array.from(document.querySelectorAll('.driving-route-time')).every(x=>x.scrollWidth<=x.clientWidth+1)""")
+                assert len(baseline_geometry)==len(candidate_geometry)==7 and candidate_geometry[0][3]>baseline_geometry[0][3] and candidate_geometry[1][3]==168 and candidate_geometry[2][1]>baseline_geometry[2][1] and candidate_geometry[5][3]<baseline_geometry[5][3] and all(abs(old[2]-new[2])<=1 for old,new in zip(baseline_geometry,candidate_geometry)) and all(abs(a-b)<=1 for a,b in zip(baseline_geometry[-1],candidate_geometry[-1])), (baseline_geometry,candidate_geometry)
+                assert js("""var t=document.querySelector('#overviewWeather .weather-main'),c=document.querySelector('.overview-clock'),n=document.querySelector('.driving-fast .driving-route-time .overview-number-value'),u=document.querySelector('.driving-fast .driving-route-time .overview-number-unit');return !!t&&!!n&&!!u&&parseFloat(getComputedStyle(c).fontSize)===76&&parseFloat(getComputedStyle(t).fontSize)===48&&parseFloat(getComputedStyle(t.querySelector('.overview-number-value')).fontSize)===82&&parseFloat(getComputedStyle(n).fontSize)>=32&&parseFloat(getComputedStyle(n).fontSize)<=40&&parseFloat(getComputedStyle(u).fontSize)===18&&Array.from(document.querySelectorAll('.driving-route-time')).every(x=>x.scrollWidth<=x.clientWidth+1)&&Array.from(document.querySelectorAll('.driving-route-row:not(.driving-fast) .overview-number-value')).every(x=>parseFloat(getComputedStyle(x).fontSize)===28)""")
+                print("Fastest driving font after fit:",js("return parseFloat(getComputedStyle(document.querySelector('.driving-fast .overview-number-value')).fontSize)"),flush=True)
                 if visual:
                     os.makedirs(visual,exist_ok=True)
                     with open(os.path.join(visual,"overview-768x640.png"),"wb") as f:
                         f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
                 metrics=js("""var d=document.querySelector('.overview-driving'),c=document.getElementById('displayContent'),h=document.querySelector('.overview-home'),m=document.querySelector('.overview-driving-map'),img=m.querySelector('img');return {width:innerWidth,height:innerHeight,mapHeight:m.clientHeight,mapWidth:img.getBoundingClientRect().width,cardWidth:m.clientWidth,homeHeight:h.clientHeight,drivingTop:d.getBoundingClientRect().top,drivingHeight:d.clientHeight,contentHeight:c.clientHeight,scrollHeight:c.scrollHeight,clockFont:parseFloat(getComputedStyle(document.querySelector('.overview-clock')).fontSize),homeFont:parseFloat(getComputedStyle(document.querySelector('.overview-home-title')).fontSize),menuFont:parseFloat(getComputedStyle(document.querySelector('.menu-dishes')).fontSize),taskFont:parseFloat(getComputedStyle(document.querySelector('.task-row')).fontSize),dayFont:parseFloat(getComputedStyle(document.querySelector('.task-date')).fontSize)}""")
                 print("Fictional visual viewport metrics:",metrics,flush=True)
-                assert metrics["clockFont"]==48 and metrics["homeFont"]==28 and metrics["menuFont"]==28 and metrics["taskFont"]==28 and metrics["dayFont"]==24, metrics
-                assert metrics["mapHeight"]>140 and metrics["mapWidth"]/metrics["cardWidth"]>=.65 and metrics["homeHeight"]>=95, metrics
+                assert metrics["clockFont"]==76 and metrics["homeFont"]==24 and metrics["menuFont"]==22 and metrics["taskFont"]==22 and metrics["dayFont"]==20, metrics
+                assert metrics["mapHeight"]>=130 and metrics["mapWidth"]/metrics["cardWidth"]>=.65 and metrics["homeHeight"]>=48, metrics
                 assert js("""var d=document.querySelector('.overview-driving'),c=document.getElementById('displayContent'),h=document.querySelector('.overview-home');return getComputedStyle(d).overflowY==='visible'&&c.scrollHeight<=c.clientHeight+1&&h.getBoundingClientRect().bottom<=c.getBoundingClientRect().bottom"""),metrics
                 # The Kindle is portrait; also capture the larger 600x800 CSS viewport.
                 wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride","params":{"width":600,"height":800,"deviceScaleFactor":1,"mobile":False}})
@@ -505,8 +509,8 @@ def main():
                 js("window.dispatchEvent(new Event('resize'))")
                 portrait=js("""var c=document.getElementById('displayContent'),h=document.querySelector('.overview-home'),m=document.querySelector('.overview-driving-map'),img=m.querySelector('img');return {width:innerWidth,height:innerHeight,clockFont:parseFloat(getComputedStyle(document.querySelector('.overview-clock')).fontSize),homeFont:parseFloat(getComputedStyle(document.querySelector('.overview-home-title')).fontSize),menuFont:parseFloat(getComputedStyle(document.querySelector('.menu-dishes')).fontSize),taskFont:parseFloat(getComputedStyle(document.querySelector('.task-row')).fontSize),mapHeight:m.clientHeight,mapWidth:img.getBoundingClientRect().width,cardWidth:m.clientWidth,homeHeight:h.clientHeight,contentHeight:c.clientHeight,scrollHeight:c.scrollHeight}""")
                 print("Fictional portrait viewport metrics:",portrait,flush=True)
-                assert portrait["clockFont"]==48 and portrait["homeFont"]==28 and portrait["menuFont"]==28 and portrait["taskFont"]==28, portrait
-                assert portrait["mapHeight"]>140 and portrait["mapWidth"]/portrait["cardWidth"]>=.65 and portrait["homeHeight"]>=95 and portrait["scrollHeight"]<=portrait["contentHeight"]+1, portrait
+                assert portrait["clockFont"]==76 and portrait["homeFont"]==24 and portrait["menuFont"]==22 and portrait["taskFont"]==22, portrait
+                assert portrait["mapHeight"]>140 and portrait["mapWidth"]/portrait["cardWidth"]>=.65 and portrait["homeHeight"]>=48 and portrait["scrollHeight"]<=portrait["contentHeight"]+1, portrait
                 if visual:
                     with open(os.path.join(visual,"overview-600x800.png"),"wb") as f:
                         f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
@@ -774,7 +778,7 @@ def main():
                     wd("/session/"+sid+"/window/rect", {"width":width,"height":640})
                     bus.poller.last=live_snapshot
                     baseline=overview_bus_geometry("预计")
-                    assert baseline==([139,139,10] if width==480 else [200,200,10])
+                    assert baseline==([156,156,10] if width==480 else [200,200,10])
                     for state,expected in [(replace(live_snapshot,vehicles=live_snapshot.vehicles[:1],scheduled_departures=1,departure_plans=({"time":"23:59","imminent":False},)),"计划"),(replace(live_snapshot,vehicles=(),scheduled_departures=0,departure_plans=()),"暂无车辆"),(replace(live_snapshot,status="stale"),"数据未更新"),(replace(live_snapshot,status="expired",vehicles=(),departure_plans=()),"数据已过期")]:
                         bus.poller.last=state
                         assert overview_bus_geometry(expected)==baseline
@@ -782,12 +786,14 @@ def main():
                 # inside the fixed bus budget; the first number dominates the next.
                 wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride","params":{"width":768,"height":640,"deviceScaleFactor":1,"mobile":False}})
                 bus.poller.last=live_snapshot
-                assert overview_bus_geometry("预计")==[139,139,10]
-                bus_type_metrics="""return Array.from(document.querySelectorAll('.overview-bus-eta')).map(x=>({text:x.textContent,font:parseFloat(getComputedStyle(x).fontSize),numbers:x.querySelectorAll('.overview-number-value').length,scroll:[x.scrollWidth,x.scrollHeight],box:[x.clientWidth,x.clientHeight]}))"""
+                assert overview_bus_geometry("预计")==[168,168,10]
+                bus_type_metrics="""return Array.from(document.querySelectorAll('.overview-bus-eta')).map(x=>({text:x.textContent,font:parseFloat(getComputedStyle(x.querySelector('.overview-number-value')||x).fontSize),numbers:x.querySelectorAll('.overview-number-value').length,scroll:[x.scrollWidth,x.scrollHeight],box:[x.clientWidth,x.clientHeight]}))"""
                 values=js(bus_type_metrics)
-                assert len(values)==2 and [v["font"] for v in values]==[44,36] and all(v["numbers"]==1 and all(s<=b+1 for s,b in zip(v["scroll"],v["box"])) for v in values), values
+                assert len(values)==2 and [v["font"] for v in values]==[80,66] and all(v["numbers"]==1 and all(s<=b+1 for s,b in zip(v["scroll"],v["box"])) for v in values), values
                 bus.poller.last=replace(live_snapshot,status="stale")
-                assert overview_bus_geometry("数据未更新")==[139,139,10]
+                assert overview_bus_geometry("数据未更新")==[168,168,10]
+                stale_values=js(bus_type_metrics)
+                assert [v["font"] for v in stale_values]==[32,28] and all(all(s<=b+1 for s,b in zip(v["scroll"],v["box"])) for v in stale_values), stale_values
                 wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.clearDeviceMetricsOverride","params":{}})
                 wd("/session/"+sid+"/window/rect", {"width":320,"height":640})
                 # Exercise the real text-measurement path with fictional long names.

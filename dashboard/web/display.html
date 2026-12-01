@@ -397,6 +397,68 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
   .overview-page .task-row,.overview-page .overview-menu .menu-meal{font-size:28px;line-height:1.2}
   .overview-page .overview-task-marker .overview-task-circle,.overview-task-inactive{font-size:28px}
 }
+</style>
+<style id="overviewKeyTypography">
+/* Prioritize the clock/weather and bus within one screen. The bus budget is
+   fixed for a viewport (not its data state); household lists use the remainder. */
+#displayHeader.overview-header{max-height:120px}
+#date .overview-clock[data-known="true"]{font-size:36px;line-height:38px;white-space:nowrap}
+#overviewWeather .weather-main{line-height:38px}
+#overviewWeather .weather-main:not([data-compact="true"]) .overview-number-value{font-size:42px;line-height:0}
+#date .overview-day,#overviewWeather .weather-summary{font-size:16px;line-height:19px}
+.overview-bus-eta{height:48px;line-height:42px}
+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state),
+.overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:18px;white-space:nowrap}
+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-value{display:inline-block;font-size:42px;line-height:38px;vertical-align:top}
+.overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state) .overview-number-value{display:inline-block;font-size:36px;line-height:38px;vertical-align:top}
+.overview-bus-eta:not(.overview-bus-state) .overview-number-unit{font-size:16px;line-height:inherit;vertical-align:top}
+.overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta{height:32px;line-height:32px}
+.overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:26px}
+.overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:20px}
+.overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot .overview-bus-eta:not(.overview-bus-state) .overview-number-value{display:inline;font-size:inherit;line-height:inherit;vertical-align:baseline}
+.overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{line-height:0;vertical-align:baseline}
+@media(min-width:361px) and (max-width:420px){.overview-bus{height:176px}}
+@media(min-width:421px){
+  #date .overview-clock[data-known="true"]{font-size:58px;line-height:54px}
+  #overviewWeather .weather-main{line-height:54px}
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-number-value{font-size:64px}
+  #date .overview-day,#overviewWeather .weather-summary{font-size:18px;line-height:20px}
+  .overview-bus{height:156px}
+  .overview-bus-eta{height:64px;line-height:58px}
+  .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:64px;line-height:54px}
+  .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:52px;line-height:54px}
+  .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{font-size:18px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta{height:38px;line-height:38px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:34px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:28px}
+  .overview-driving-card .driving-fast .driving-route-time:not([data-long-duration="true"]) .overview-number-value{font-size:36px}
+  .overview-page .overview-home-title{font-size:22px;min-height:26px}
+  .overview-home-scroll{top:29px}
+  .overview-page .task-date,.overview-page .overview-menu .menu-date{font-size:20px}
+  .overview-page .task-row,.overview-page .overview-menu .menu-meal{font-size:22px;line-height:1.2}
+}
+@media(min-width:560px) and (min-height:550px){
+  #date .overview-clock[data-known="true"]{font-size:76px;line-height:64.6px}
+  #overviewWeather .weather-main{line-height:64.6px}
+  #overviewWeather .weather-main:not([data-compact="true"]) .overview-number-value{font-size:82px}
+  #date .overview-day,#overviewWeather .weather-summary{font-size:20px;line-height:20px}
+  .overview-bus{height:168px}
+  .overview-bus-eta{height:78px;line-height:70px}
+  .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:80px;line-height:66px}
+  .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state) .overview-number-value{font-size:66px;line-height:66px}
+  .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{font-size:22px}
+  .overview-page .overview-bus-time,.overview-page .overview-bus-details{font-size:20px;line-height:20px;max-height:20px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta{height:34px;line-height:34px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:32px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:28px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta:not(.overview-bus-state) .overview-number-unit{font-size:24px}
+  .overview-driving-card .driving-fast .driving-route-time:not([data-long-duration="true"]) .overview-number-value{font-size:40px}
+  .overview-page .overview-home-title{font-size:24px;min-height:28px}
+  .overview-home-scroll{top:31px}
+  .overview-page .task-date,.overview-page .overview-menu .menu-date{font-size:20px}
+  .overview-page .task-row,.overview-page .overview-menu .menu-meal{font-size:22px;line-height:1.2}
+  .overview-page .overview-task-marker .overview-task-circle,.overview-task-inactive{font-size:24px}
+}
 </style></head>
 <body><div id="login"><h1>家庭看板</h1><p>公交与家庭统一展示原型 · 本地网络</p><label for="token">只读访问令牌</label><input id="token" type="password" maxlength="128" autocomplete="off"><button id="connect" type="button">连接</button></div>
 <p id="status" class="status" role="status"></p>
