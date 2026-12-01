@@ -915,6 +915,7 @@ function fitOverviewWeatherType(){
   var value=n.querySelector&&n.querySelector(".overview-weather-value"),description=n.querySelector&&n.querySelector(".overview-weather-condition");
   if(value&&value.style)value.style.fontSize="";
   n.setAttribute("data-compact","false");
+  n.style.height="";n.style.minHeight="";n.style.lineHeight="";
   // Match the clock's actual line box at every viewport instead of guessing a
   // fixed weather-row height; this keeps the two header columns aligned.
   var clock=overviewRoots.clock,clockStyle=clock&&window.getComputedStyle(clock),clockLine=clockStyle&&clockStyle.lineHeight;

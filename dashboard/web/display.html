@@ -469,7 +469,7 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
   .overview-driving-card .driving-route-time .overview-number-unit{display:inline-block;line-height:1.25;vertical-align:middle}
 }
 #overviewWeather .weather-main{display:table;table-layout:auto;width:100%;height:48px;min-height:48px;box-sizing:border-box;padding:0;border:0;line-height:48px;overflow:hidden;text-align:left;white-space:normal}
-#overviewWeather .overview-weather-temperature{display:table-cell;width:1%;padding-right:8px;white-space:nowrap;vertical-align:middle}
+#overviewWeather .overview-weather-temperature{display:table-cell;width:1%;padding-right:8px;white-space:nowrap;vertical-align:middle;line-height:1}
 #overviewWeather .overview-weather-value{display:inline-block;font-size:40px;line-height:1;vertical-align:middle;font-weight:bold;font-family:Arial,sans-serif}
 #overviewWeather .overview-weather-degree{display:inline-block;margin-left:3px;font-size:18px;line-height:1;vertical-align:middle;font-weight:normal}
 #overviewWeather .overview-weather-condition{display:table-cell;padding-left:8px;vertical-align:middle;font-size:18px;line-height:1.15;font-weight:normal;white-space:normal;word-wrap:break-word}
@@ -534,7 +534,10 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
   #overviewWeather .overview-weather-degree,#overviewWeather .overview-weather-condition{font-size:18px}
 }
 @media(max-width:360px){
-  #overviewWeather .weather-main{height:32px;min-height:32px;line-height:32px}
+  #overviewWeather .weather-main{height:38px;min-height:38px;line-height:38px}
+  #date .overview-day,#overviewWeather .weather-summary{font-size:12px;line-height:19px;white-space:nowrap}
+  #overviewWeather .overview-weather-temperature{padding-right:2px}
+  #overviewWeather .overview-weather-condition{padding-left:2px}
   #overviewWeather .weather-main:not([data-compact="true"]) .overview-weather-value{font-size:28px;line-height:1}
   #overviewWeather .weather-main[data-compact="true"] .overview-weather-value{font-size:24px;line-height:1}
   #overviewWeather .overview-weather-degree,#overviewWeather .overview-weather-condition{font-size:16px}
