@@ -78,7 +78,7 @@ assert.equal(el("displayNav").className,"");
 assert.equal(descendants(el("body")).filter(n=>n.className.indexOf("driving-group")===0).length,2);
 assert.equal(descendants(el("body")).filter(n=>n.className.indexOf("overview-driving-card")>=0).length,2);
 assert.equal(descendants(el("body")).filter(n=>n.className.indexOf("driving-route-row")===0).length,4);
-assert.ok(descendants(el("body")).some(n=>n.className==="driving-route-time"&&n.getAttribute("data-long-duration")==="true"&&fullText(n)==="1小时20分钟"&&n.children.filter(c=>c.className==="overview-number-value").length===2));
+assert.ok(descendants(el("body")).some(n=>n.className==="driving-route-time"&&n["data-long-duration"]==="true"&&fullText(n)==="1小时20分钟"&&n.children.filter(c=>c.className==="overview-number-value").length===2));
 const switches=descendants(el("body")).filter(n=>n.className==="driving-reverse");assert.equal(switches.length,2);switches[1].onclick();assert.equal(directionWrites,1);assert.deepEqual(reversedGroups,[false,true,false]);assert.ok(!descendants(el("body")).some(n=>n.textContent.indexOf("返程")===0));assert.equal(descendants(el("body")).filter(n=>n.className==="driving-reverse")[1].title,"切换为原方向");assert.deepEqual(descendants(el("body")).filter(n=>n.className==="driving-foot").map(n=>n.textContent),["仅 2 条","仅 2 条"]);
 const busName=descendants(el("body")).find(n=>n.className==="overview-bus-name"),busDirection=descendants(el("body")).find(n=>n.className==="overview-bus-direction");
 assert.equal(busName.textContent,"Example line");assert.equal(busDirection.textContent," · A → B");

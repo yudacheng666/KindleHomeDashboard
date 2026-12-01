@@ -405,6 +405,9 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
   #overviewWeather .weather-main:not([data-compact="true"]) .overview-number-value{font-size:46px;line-height:0}
   .overview-bus-eta{height:46px;line-height:46px}
   .overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:42px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-eta{height:38px;line-height:38px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot:first-child .overview-bus-eta:not(.overview-bus-state){font-size:34px}
+  .overview-bus-status:not(:empty)+.overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:28px}
   .overview-bus-slots .overview-bus-slot+.overview-bus-slot .overview-bus-eta:not(.overview-bus-state){font-size:36px}
   .overview-driving-card .driving-fast .driving-route-time:not([data-long-duration="true"]) .overview-number-value{font-size:36px}
 }
