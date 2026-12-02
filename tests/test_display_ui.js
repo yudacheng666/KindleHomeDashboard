@@ -84,11 +84,11 @@ doc.hidden=true;events.visibilitychange();advance(30000);assert.equal(requests,r
 doc.hidden=false;events.visibilitychange();
 assert.equal(el("body").className,"overview-page");
 assert.equal(el("displayNav").className,"");
-assert.equal(descendants(el("body")).filter(n=>n.className.indexOf("driving-group")===0).length,2);
-assert.equal(descendants(el("body")).filter(n=>n.className.indexOf("overview-driving-card")>=0).length,2);
-assert.equal(descendants(el("body")).filter(n=>n.className.indexOf("driving-route-row")===0).length,4);
+assert.equal(descendants(el("body")).filter(n=>n.className.indexOf("driving-group")===0).length,3);
+assert.equal(descendants(el("body")).filter(n=>n.className.indexOf("overview-driving-card")>=0).length,3);
+assert.equal(descendants(el("body")).filter(n=>n.className.indexOf("driving-route-row")===0).length,6);
 assert.ok(descendants(el("body")).some(n=>n.className==="driving-route-time"&&n["data-long-duration"]==="true"&&fullText(n)==="1小时20分钟"&&n.children.filter(c=>c.className==="overview-number-value").length===2));
-const switches=descendants(el("body")).filter(n=>n.className==="driving-reverse");assert.equal(switches.length,2);switches[1].onclick();assert.equal(directionWrites,1);assert.deepEqual(reversedGroups,[false,true,false]);assert.ok(!descendants(el("body")).some(n=>n.textContent.indexOf("返程")===0));assert.equal(descendants(el("body")).filter(n=>n.className==="driving-reverse")[1].title,"切换为原方向");assert.deepEqual(descendants(el("body")).filter(n=>n.className==="driving-foot").map(n=>n.textContent),["仅 2 条","仅 2 条"]);
+const switches=descendants(el("body")).filter(n=>n.className==="driving-reverse");assert.equal(switches.length,3);switches[1].onclick();assert.equal(directionWrites,1);assert.deepEqual(reversedGroups,[false,true,false]);assert.ok(!descendants(el("body")).some(n=>n.textContent.indexOf("返程")===0));assert.equal(descendants(el("body")).filter(n=>n.className==="driving-reverse")[1].title,"切换为原方向");assert.deepEqual(descendants(el("body")).filter(n=>n.className==="driving-foot").map(n=>n.textContent),["仅 2 条","仅 2 条","仅 2 条"]);
 const busName=descendants(el("body")).find(n=>n.className==="overview-bus-name"),busDirection=descendants(el("body")).find(n=>n.className==="overview-bus-direction");
 assert.equal(busName.textContent,"Example line");assert.equal(busDirection.textContent," · A → B");
 const busHeader=descendants(el("body")).find(n=>n.children[0]===busName&&n.children[1]===busDirection);
@@ -123,10 +123,9 @@ const circles=descendants(el("body")).filter(n=>n.className==="task-complete ove
 assert.equal(circles.length,1);assert.equal(circles[0].textContent,"○");assert.equal(circles[0]["aria-label"],"完成待办");
 assert.equal(descendants(el("body")).filter(n=>n.className==="overview-task-inactive").length,5);
 data=beforeTasks;advance(30000);
-assert.ok(descendants(el("body")).some(n=>n.textContent==="12.0km"));
-assert.ok(descendants(el("body")).some(n=>n.textContent==="15.0km"));
+assert.ok(!descendants(el("body")).some(n=>n.tag==="img"||n.textContent==="12.0km"||n.textContent==="15.0km"));
 assert.ok(!descendants(el("body")).some(n=>/已知拥堵|路况未知|路线及地图：高德地图/.test(n.textContent)));
-assert.ok(descendants(el("body")).some(n=>n.textContent==="另 1 个目的地"));
+assert.ok(descendants(el("body")).some(n=>n.textContent==="驾驶"&&n.className==="overview-link"));
 assert.ok(!descendants(el("body")).some(n=>/全部路线/.test(n.textContent)));
 assert.ok(descendants(el("body")).some(n=>n.textContent==="Example dish"));
 assert.ok(descendants(el("body")).some(n=>n.textContent==="Example task"));
