@@ -331,6 +331,7 @@ function paintAge(){
     slotSet(ageNode,label);
   }
   // The local deadline does not wait for a slow or outstanding LAN read.
+  if(mode==="overview")fitOverviewViewport();
   if(valid)expiryTimer=setTimeout(paintAge,90000-(now-stamp));
 }
 function acceptBus(v){
@@ -907,125 +908,59 @@ function updateViewportInfo(){
   var n=el("viewportInfo"),w=window.innerWidth,h=window.innerHeight;
   if(n&&w&&h)n.textContent="当前网页可视区："+w+" × "+h+" CSS px；像素比 "+(window.devicePixelRatio||1)+"。电脑预览请填相同宽高（不含浏览器工具栏）。";
 }
-function fitOverviewWeatherType(){
-  var root=overviewRoots.weather;
-  if(!root||!root.querySelector)return;
-  var n=root.querySelector(".weather-main");
-  if(!n||!n.getBoundingClientRect||!window.getComputedStyle)return;
-  var value=n.querySelector&&n.querySelector(".overview-weather-value"),description=n.querySelector&&n.querySelector(".overview-weather-condition");
-  if(value&&value.style)value.style.fontSize="";
-  n.setAttribute("data-compact","false");
-  n.style.height="";n.style.minHeight="";n.style.lineHeight="";
-  // Match the clock's actual line box at every viewport instead of guessing a
-  // fixed weather-row height; this keeps the two header columns aligned.
-  var clock=overviewRoots.clock,clockStyle=clock&&window.getComputedStyle(clock),clockLine=clockStyle&&clockStyle.lineHeight;
-  if(clockLine&&clockLine!=="normal"){n.style.height=clockLine;n.style.minHeight=clockLine;n.style.lineHeight=clockLine;}
-  var line=parseFloat(window.getComputedStyle(n).lineHeight);
-  // Long conditions use the compact type scale instead of clipping the temperature row.
-  if(n.getBoundingClientRect().height>line+1||n.scrollWidth>n.clientWidth+1||(description&&description.scrollHeight>description.clientHeight+1))n.setAttribute("data-compact","true");
-}
-function fitOverviewFastestType(){
-  var root=overviewRoots.driving;
-  if(!root||!root.querySelectorAll||!window.getComputedStyle)return;
-  var rows=root.querySelectorAll(".driving-fast.driving-route-row");
-  for(var i=0;i<rows.length;i++){
-    var row=rows[i],time=row.querySelector(".driving-route-time"),numbers=time&&time.querySelectorAll(".overview-number-value");
-    if(!numbers||!numbers.length||!row.clientHeight)continue;
-    var longDuration=time.getAttribute("data-long-duration")==="true",size=Infinity;
-    for(var j=0;j<numbers.length;j++){
-      numbers[j].style.fontSize="";
-      size=Math.min(size,parseFloat(window.getComputedStyle(numbers[j]).fontSize));
-    }
-    var tallPortrait=wideOverview()&&window.innerHeight>=800,floor=wideOverview()?(longDuration?(tallPortrait?34:28):(tallPortrait?38:32)):(longDuration?26:28);
-    // ES5 strict mode forbids function declarations inside a loop body.
-    var setNumberSize=function(px){for(var k=0;k<numbers.length;k++)numbers[k].style.fontSize=px+"px";};
-    // Tall portrait has room for a genuinely larger first row. Fit width,
-    // including every numeric fragment, rather than comparing to the old
-    // small row height. Keep maps and secondary rows unchanged.
-    if(tallPortrait){
-      while(size>24&&time.scrollWidth>time.clientWidth+1){size-=2;setNumberSize(size);}
-      continue;
-    }
-    if(size<=floor)continue;
-    // Long durations contain multiple numeric fragments; size them together
-    // so the second number cannot protrude beyond the route row.
-    setNumberSize(floor);
-    var baseHeight=row.clientHeight;
-    for(var candidate=size;candidate>floor;candidate-=2){
-      setNumberSize(candidate);
-      if(row.clientHeight<=baseHeight+1&&row.scrollHeight<=row.clientHeight+2&&time.scrollWidth<=time.clientWidth+1)break;
-      setNumberSize(floor);
-    }
-  }
-}
-function fitOverviewHeroWidth(){
-  if(!window.getComputedStyle)return;
-  var clock=overviewRoots.clock,bus=overviewRoots.bus,weather=overviewRoots.weather;
-  if(!clock||!clock.getBoundingClientRect||!bus||!bus.querySelectorAll)return;
-  function fit(number,line,floor,checkHeight){
-    if(!number||!line||!line.clientWidth)return;
-    number.style.fontSize="";
-    var size=parseFloat(window.getComputedStyle(number).fontSize);
-    while(size>floor&&(line.scrollWidth>line.clientWidth+1||(checkHeight&&line.scrollHeight>line.clientHeight+1))){
-      size=Math.max(floor,size-2);number.style.fontSize=size+"px";
-    }
-  }
-  fit(clock,clock,24,false);
-  var temp=weather&&weather.querySelector(".weather-main");
-  if(temp&&temp.getAttribute("data-compact")!=="true")fit(temp.querySelector(".overview-weather-value"),temp,24,false);
-  var etas=bus.querySelectorAll(".overview-bus-eta:not(.overview-bus-state)");
-  for(var i=0;i<etas.length;i++)fit(etas[i].querySelector(".overview-number-value"),etas[i],20,true);
-}
+// The overview uses natural block/table flow. Only the two family lists
+// consume the measured remainder; no map sizing or fixed section coordinates.
 function fitOverviewViewport(){
   fitOverviewBusHeading();
-  fitOverviewWeatherType();
-  fitOverviewHeroWidth();
-  fitOverviewFastestType();
-  if(wideOverview()&&window.innerHeight>=800&&overviewRoots.bus&&overviewRoots.bus.querySelectorAll&&window.getComputedStyle){
-    var lines=overviewRoots.bus.querySelectorAll(".overview-bus-time,.overview-bus-details,.overview-bus-status");
-    for(var k=0;k<lines.length;k++){
-      var item=lines[k];
-      if(!item.clientWidth||!item.clientHeight)continue;
-      item.style.fontSize="";
-      var font=parseFloat(window.getComputedStyle(item).fontSize);
-      while(font>14&&(item.scrollWidth>item.clientWidth+1||item.scrollHeight>item.clientHeight+1)){font--;item.style.fontSize=font+"px";}
-    }
-  }
   if(settingsOpen)updateViewportInfo();
   var c=el("displayContent"),d=overviewRoots.driving,h=overviewRoots.home;
-  if(!d||!h||!d.style||!h.style||!c.clientHeight||!c.getBoundingClientRect)return;
-  // Allocate map height using the actual remaining viewport and both route lists.
-  // The larger header/bus take priority. Reserve at least 52px for
-  // the compact household headings and scrollable lists where possible.
-  var maps=d.querySelectorAll?d.querySelectorAll(".overview-driving-map"):[];
-  if(maps.length){
-    var mapHeight="";
-    if(wideOverview()){
-      var current=maps[0].getBoundingClientRect().height;
-      var overhead=d.getBoundingClientRect().height-current;
-      var sheet=el("overviewKeyTypography"),expanded=!sheet.sheet||!sheet.sheet.disabled;
-      var available=c.getBoundingClientRect().bottom-9-d.getBoundingClientRect().top-overhead-(expanded?52:100);
-      var width=maps[0].clientWidth;
-      if(width)mapHeight=Math.max(60,Math.floor(Math.min(width*0.62,240,available)))+"px";
-    }else if(window.innerWidth>420){
-      var oldHeight=maps[0].getBoundingClientRect().height,extra=d.getBoundingClientRect().height-oldHeight;
-      var room=c.getBoundingClientRect().bottom-9-d.getBoundingClientRect().top-extra-52;
-      if(room<140)mapHeight=Math.max(60,Math.floor(room))+"px";
+  if(!d||!h||!d.style||!h.style||!c.clientHeight||!c.getBoundingClientRect||!window.getComputedStyle)return;
+  function fitNumber(line,selector,floor){
+    if(!line||!line.clientWidth)return;
+    var numbers=line.querySelectorAll(selector),size=Infinity;
+    if(!numbers.length)return;
+    for(var i=0;i<numbers.length;i++){
+      numbers[i].style.fontSize="";
+      size=Math.min(size,parseFloat(window.getComputedStyle(numbers[i]).fontSize));
     }
-    for(var i=0;i<maps.length;i++){
-      if(maps[i].style.height!==mapHeight)maps[i].style.height=mapHeight;
-      var images=maps[i].getElementsByTagName("img");
-      for(var j=0;j<images.length;j++)if(images[j].style.maxHeight!==mapHeight)images[j].style.maxHeight=mapHeight;
+    // Function expression (not a block declaration): ES5 strict-mode safe.
+    var setNumberSize=function(px){for(var k=0;k<numbers.length;k++)numbers[k].style.fontSize=px+"px";};
+    while(size>floor&&line.scrollWidth>line.clientWidth+1){size=Math.max(floor,size-2);setNumberSize(size);}
+  }
+  var weather=overviewRoots.weather.querySelector(".weather-main"),clock=overviewRoots.clock;
+  if(clock&&clock.clientWidth){
+    clock.style.fontSize="";
+    var cs=parseFloat(window.getComputedStyle(clock).fontSize);
+    while(cs>22&&clock.scrollWidth>clock.clientWidth+1){cs-=2;clock.style.fontSize=cs+"px";}
+  }
+  if(weather){
+    var temp=weather.querySelector(".overview-weather-temperature");
+    if(temp){
+      var n=temp.querySelector(".overview-weather-value"),degree=temp.querySelector(".overview-weather-degree");
+      n.style.fontSize="";
+      var available=weather.clientWidth*.64-10,ts=parseFloat(window.getComputedStyle(n).fontSize);
+      while(ts>20&&n.offsetWidth+degree.offsetWidth+4>available){ts-=2;n.style.fontSize=ts+"px";}
     }
   }
-  // No driving scrolling or forced section clipping: the household region uses
-  // the remainder, without changing height on task/menu data updates.
+  var lines=overviewRoots.bus.querySelectorAll(".overview-bus-eta");
+  for(var j=0;j<lines.length;j++){
+    var line=lines[j];
+    line.style.fontSize="";
+    fitNumber(line,".overview-number-value",18);
+    if(line.className.indexOf("overview-bus-state")>=0){
+      var bs=parseFloat(window.getComputedStyle(line).fontSize);
+      while(bs>16&&line.scrollWidth>line.clientWidth+1){bs--;line.style.fontSize=bs+"px";}
+    }
+  }
+  var times=d.querySelectorAll(".driving-route-time");
+  for(var k=0;k<times.length;k++)fitNumber(times[k],".overview-number-value",14);
+  // Both columns stay within the visible page, with independent internal scrolling.
   h.style.height=Math.max(0,Math.floor(c.getBoundingClientRect().bottom-8-d.getBoundingClientRect().bottom))+"px";
 }
 function fitOverviewBusHeading(){
   var h=overviewRoots.busHeader,n=overviewRoots.busName,d=overviewRoots.busDirection;
   if(!h||!n||!d||!d.style||!h.clientWidth)return;
-  var width=h.clientWidth,size=wideOverview()?20:17;
+  var width=h.clientWidth,size=window.innerWidth>=700&&window.innerHeight>=820?24:wideOverview()?20:17;
   if(h._fitWidth===width&&h._fitText===d.textContent&&h._fitSize===size)return;
   h._fitWidth=width;h._fitText=d.textContent;h._fitSize=size;
   d.style.maxWidth="none";d.style.fontSize=size+"px";
@@ -1077,9 +1012,14 @@ function renderOverviewWeather(){
     append(weather,"span",c.data.text||"","overview-weather-condition");
     append(line,"span","体感 "+weatherNum(c.data.feels,"°")+" · 湿度 "+weatherNum(c.data.humidity,"%"),"weather-summary");
   }
+  var warnings=[];
   weatherPages.forEach(function(p){var a=p.sections&&p.sections.alerts;
-    if(a&&a.status==="available"&&a.data.length)a.data.forEach(function(x){append(root,"p",(p.name||"")+"："+(x.type==="cancel"?"解除信息 · ":"")+x.headline,"weather-alert");});
+    if(a&&a.status==="available"&&a.data.length)a.data.forEach(function(x){warnings.push((p.name||"")+"："+(x.type==="cancel"?"解除信息 · ":"")+x.headline);});
   });
+  if(warnings.length){
+    var alert=overviewLink(root,warnings[0]+(warnings.length>1?"（共"+warnings.length+"条）":""),function(){switchMode("weather");});
+    alert.className="overview-alert-link";alert.title=warnings.join("；");
+  }
   fitOverviewViewport();
 }
 function acceptOverviewWeather(v){
@@ -1093,12 +1033,38 @@ function acceptOverviewWeather(v){
   if(next.length<2||settingsOpen||document.hidden)stopRotation();else if(rotationTimer===null)scheduleRotation();
 }
 function renderOverviewDriving(v){
-  var key=JSON.stringify([v.enabled,v.can_reverse,v.groups.length,v.groups.slice(0,2)]);if(key===overviewKeys.driving)return;
+  // Maps remain in the dedicated driving page. Do not build image nodes here.
+  var groups=v.groups.slice(0,3),key=JSON.stringify([v.enabled,v.can_reverse,v.groups.length,groups.map(function(g){return [g.name,g.status,g.can_switch,g.reversed,g.direction_revision,g.routes];})]);
+  if(key===overviewKeys.driving)return;
   overviewKeys.driving=key;var root=overviewRoots.driving;clear(root);
-  renderDrivingGroups(root,v,2,true);
-  if(v.groups.length>2){
-    var link=overviewLink(root,"另 "+(v.groups.length-2)+" 个目的地",function(){switchMode("driving");});link.className+=" overview-driving-link";
-  }
+  overviewLink(root,"驾驶",function(){switchMode("driving");});
+  if(!v.enabled||!groups.length){append(root,"p","驾驶未启用或未配置","note");return;}
+  var messages={disabled:"未启用",paused:"暂停更新",waiting:"等待更新",not_configured:"未设置",credential_error:"配置异常",storage_error:"配置异常",blocked:"更新已暂停",stale:"旧数据",unavailable:"暂不可用",ok:""};
+  var grid=append(root,"div","","overview-driving-grid");
+  groups.forEach(function(g,index){
+    var group=append(grid,"section","","driving-group overview-driving-card");
+    var name=append(group,"div","","overview-drive-name"),title=append(name,"h2",g.name);
+    title.title=g.name;
+    var routes=g.routes||[],notes=[];
+    if(messages[g.status])notes.push(messages[g.status]);
+    if(routes.length>0&&routes.length<3)notes.push("仅 "+routes.length+" 条");
+    if(notes.length){var note=append(name,"p",notes.join(" · "),"driving-foot");note.title=note.textContent;}
+    var fast=append(group,"div","","overview-drive-fast"),alt=append(group,"div","","overview-drive-alt");
+    routes.slice(0,3).forEach(function(r,i){
+      var row=append(i===0?fast:alt,"div","","driving-route-row"+(i===0?" driving-fast":""));
+      var duration=drivingDuration(r.seconds),time=append(row,"span","","driving-route-time");
+      time.title="路线 "+(i+1)+" · "+duration;
+      if(duration.indexOf("小时")>=0)time.setAttribute("data-long-duration","true");
+      overviewNumberText(time,duration,true);
+    });
+    if(!routes.length)append(fast,"p","暂无路线","note");
+    if(routes.length>3)append(alt,"p","更多路线见详情","note");
+    var action=append(group,"div","","overview-drive-action");
+    if(v.can_reverse===true&&g.can_switch===true&&!previewReadOnly()){
+      var toggle=append(action,"button","⇄","driving-reverse");toggle.type="button";toggle.title=g.reversed?"切换为原方向":"交换起点与终点";toggle.setAttribute("aria-label",toggle.title);toggle.onclick=function(){reverseDriving(index,g,toggle);};
+    }
+  });
+  if(v.groups.length>3)overviewLink(root,"另 "+(v.groups.length-3)+" 个目的地",function(){switchMode("driving");});
 }
 function overviewHomeTitle(root,label,section){
   var link=overviewLink(root,label,function(){switchSection(section);});

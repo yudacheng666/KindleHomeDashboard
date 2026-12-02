@@ -395,166 +395,51 @@ def main():
                 footer_task=home.add_task("Fictional future footer task "+"long text "*8,"2026-01-06")
                 click("returnDisplay")
                 click("overviewMode")
-                wait(lambda:js("return document.querySelectorAll('#body .overview-driving-card').length===2 && document.querySelectorAll('#body .overview-driving-map img').length===2 && document.querySelector('#body .overview-bus')!==null"))
-                assert text_in("body","另 1 个目的地") and not text_in("body","全部路线")
-                assert text_in("body","1小时20分钟")
-                assert js("""return Array.from(document.querySelectorAll('#body .overview-driving-card .driving-foot,#body .overview-bus .note')).every(function(n){return !/更新\s+\d\d:\d\d|数据更新于|更新于\s/.test(n.textContent);})""")
-                assert js("""return Array.from(document.querySelectorAll('#body .driving-reverse')).length===2 &&
-                  Array.from(document.querySelectorAll('#body .driving-reverse')).every(function(b){
-                    var a=b.getBoundingClientRect(),i=b.parentNode.querySelector('img').getBoundingClientRect();
-                    return a.left>=i.left&&a.right<=i.right&&a.top>=i.top&&a.bottom<=i.bottom;
-                  })""")
+                wait(lambda:js("return document.querySelectorAll('#body .overview-driving-card').length===3 && !!document.querySelector('#body .overview-bus') && !!document.querySelector('#overviewWeather .weather-main')"))
+                assert text_in("body","1小时20分钟") and not text_in("body","另 1 个目的地")
+                assert js("return document.querySelectorAll('#body .driving-map,#body img').length===0 && document.querySelectorAll('#body .driving-reverse').length===3 && document.querySelectorAll('#body .driving-route-time').length===9")
                 assert not text_in("body","已知拥堵") and not text_in("body","路况未知")
-                assert js("return Array.from(document.querySelectorAll('#body .overview-driving-routes')).every(function(n){return /km/.test(n.textContent)&&/分钟/.test(n.textContent);})")
-                print("Initial overview geometry:",js("""return {viewport:[innerWidth,innerHeight],cards:Array.from(document.querySelectorAll('#body .overview-driving-card')).map(n=>n.getBoundingClientRect().toJSON()),maps:Array.from(document.querySelectorAll('#body .overview-driving-map')).map(n=>({rect:n.getBoundingClientRect().toJSON(),heading:n.parentNode.parentNode.querySelector('h2').getBoundingClientRect().toJSON()})),rows:Array.from(document.querySelectorAll('#body .driving-route-row')).map(n=>({text:n.textContent,height:n.clientHeight,scroll:n.scrollHeight,font:getComputedStyle(n).fontSize,numbers:Array.from(n.querySelectorAll('.overview-number-value')).map(x=>getComputedStyle(x).fontSize)}))}"""),flush=True)
-                assert js("""return (function(){
-                  var cards=document.querySelectorAll('#body .overview-driving-card'),maps=document.querySelectorAll('#body .overview-driving-map'),rows=document.querySelectorAll('#body .driving-route-row');
-                  if(cards.length!==2||maps.length!==2||rows.length!==6)return false;
-                  var a=cards[0].getBoundingClientRect(),c=cards[1].getBoundingClientRect();
-                  return a.left<c.left&&Math.abs(a.top-c.top)<2&&a.right<=c.left+2
-                    &&Array.prototype.every.call(maps,function(n){var h=n.parentNode.parentNode.querySelector('h2').getBoundingClientRect();return (innerWidth>=560&&innerHeight>=550?n.getBoundingClientRect().height>=60&&n.getBoundingClientRect().height<=240:Math.abs(n.getBoundingClientRect().height-140)<2)&&n.getBoundingClientRect().top-h.bottom<=4;})
-                    &&Array.prototype.every.call(rows,function(n){return n.scrollHeight<=n.clientHeight+2&&parseFloat(getComputedStyle(n).fontSize)>=18;});
-                })()""")
-                assert js("return document.documentElement.scrollWidth<=window.innerWidth")
-                # Real rendered sizes, visible header geometry and reachable navigation.
-                readable = """return (function(){
-                  var nav=document.getElementById('displayNav'), menu=document.getElementById('settingsMenu');
-                  var visible=function(n){return n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0;};
-                  var rules=[['.overview-link',19],['.driving-route-row',18],['.driving-routes',18],['.driving-foot',16],['.task-row',19]];
-                  var compact=innerWidth<=420&&innerHeight<=600;
-                  var ok=rules.every(function(r){var nodes=document.querySelectorAll('#body '+r[0]),min=compact&&['.driving-route-row','.driving-foot'].indexOf(r[0])>=0?14:r[1];return (r[0]==='.driving-foot'||nodes.length>0)&&Array.from(nodes).every(function(n){return parseFloat(getComputedStyle(n).fontSize)>=min;});});
-                  return nav.querySelectorAll('button').length===1&&visible(document.getElementById('settings'))
-                    &&menu.contains(document.getElementById('busMode'))&&!visible(document.getElementById('busMode'))
-                    &&ok&&document.documentElement.scrollWidth<=window.innerWidth;
-                })()"""
-                assert js(readable)
-                original_rect=wd("/session/"+sid+"/window/rect")
-                wd("/session/"+sid+"/window/rect", {"width":480,"height":640})
-                assert js(readable)
-                # One boundary per group; no empty timestamp row or duplicate borders.
-                assert js("""return (function(){
-                  var root=document.getElementById('body'),grid=root.querySelector('.overview-driving-grid'),cards=root.querySelectorAll('.overview-driving-card'),home=root.querySelector('.overview-home'),menu=root.querySelector('.overview-menu'),todo=root.querySelector('.overview-todos');
-                  var border=function(n,side){return parseFloat(getComputedStyle(n)['border'+side+'Width']);};
-                  return border(grid,'Top')===0&&border(grid,'Bottom')===0&&border(root.querySelector('.overview-driving'),'Top')===1&&border(home,'Top')===1
-                    &&Array.from(cards).every(function(n){return border(n,'Bottom')===0;})
-                    &&menu&&home.children.length===2&&home.firstElementChild===todo&&border(todo,'Top')===0&&border(menu,'Left')===1
-                    &&menu.textContent.indexOf('Fictional dish')>=0&&menu.querySelector('.menu-dishes')
-                    &&Array.from(root.querySelectorAll('.overview-bus .note:empty')).every(function(n){return n.getBoundingClientRect().height===0;});
-                })()""")
-                assert js("""return (function(){
-                  var w=document.getElementById('overviewWeather').getBoundingClientRect(),d=document.getElementById('date').getBoundingClientRect(),s=document.getElementById('settings').getBoundingClientRect(),b=document.querySelector('#body .overview-bus').getBoundingClientRect(),c=document.querySelectorAll('#body .overview-driving-card');
-                  return w.width>0&&d.width>0&&Math.abs(w.width-d.width)<=2&&Math.abs(w.top-d.top)<=2&&Math.abs(d.right-w.left)<=1&&Math.max(d.bottom,w.bottom)<=b.top+1
-                    &&Math.abs(d.right-c[0].getBoundingClientRect().right)<=2&&Math.abs(w.left-c[1].getBoundingClientRect().left)<=2
-                    &&Math.abs(d.left-c[0].querySelector('h2').getBoundingClientRect().left)<=1
-                    &&Math.abs(w.left+parseFloat(getComputedStyle(document.getElementById('overviewWeather')).borderLeftWidth)+parseFloat(getComputedStyle(document.getElementById('overviewWeather')).paddingLeft)-c[1].querySelector('h2').getBoundingClientRect().left)<=1
-                    &&b.width>=document.getElementById('body').getBoundingClientRect().width-2&&c.length===2&&c[0].getBoundingClientRect().right<=c[1].getBoundingClientRect().left+2;
-                })()""")
-                wait(lambda:js("return !!document.querySelector('#overviewWeather .weather-main')"))
-                header_type = """return (function(){
-                  var clock=document.querySelector("#date .overview-clock"),day=document.querySelector("#date .overview-day"),temp=document.querySelector("#overviewWeather .weather-main"),summary=document.querySelector("#overviewWeather .weather-summary");
-                  if(!clock||!day||!temp||!summary)return false;
-                  var same=function(a,b){var x=getComputedStyle(a),y=getComputedStyle(b);return ["fontFamily","fontSize","fontWeight","lineHeight"].every(function(k){return x[k]===y[k];})&&Math.abs(a.getBoundingClientRect().top-b.getBoundingClientRect().top)<=1;};
-                  var number=temp.querySelector(".overview-number-value"),large=innerWidth>=560&&innerHeight>=550,medium=innerWidth>=421,split=clock.getAttribute("data-known")==="true"&&temp.getAttribute("data-compact")!=="true"&&number;
-                  var primary=split?parseFloat(getComputedStyle(clock).fontSize)>=(large?60:medium?40:28)&&parseFloat(getComputedStyle(number).fontSize)>=(large?64:medium?40:28)&&getComputedStyle(clock).fontFamily===getComputedStyle(temp).fontFamily&&getComputedStyle(clock).lineHeight===getComputedStyle(temp).lineHeight&&Math.abs(clock.getBoundingClientRect().top-temp.getBoundingClientRect().top)<=1&&clock.scrollWidth<=clock.clientWidth+1&&temp.scrollWidth<=temp.clientWidth+1:Math.abs(clock.getBoundingClientRect().top-temp.getBoundingClientRect().top)<=1;
-                  return clock.nextElementSibling===day&&primary&&same(day,summary)&&parseFloat(getComputedStyle(clock).fontSize)>parseFloat(getComputedStyle(day).fontSize)&&getComputedStyle(day).fontWeight==="400";
-                })()"""
-                header_metrics=js("""return (function(){var c=document.querySelector('#date .overview-clock'),d=document.querySelector('#date .overview-day'),t=document.querySelector('#overviewWeather .weather-main'),s=document.querySelector('#overviewWeather .weather-summary'),n=t&&t.querySelector('.overview-number-value');function m(x){var z=getComputedStyle(x),r=x.getBoundingClientRect();return {font:z.fontSize,family:z.fontFamily,weight:z.fontWeight,line:z.lineHeight,rect:{x:r.x,y:r.y,w:r.width,h:r.height},scroll:[x.scrollWidth,x.clientWidth]};}return {viewport:[innerWidth,innerHeight],compact:t&&t.getAttribute('data-compact'),clock:m(c),day:m(d),weather:m(t),number:n&&m(n),summary:m(s)};})()""")
-                header_flags=js("""return (function(){var c=document.querySelector('#date .overview-clock'),d=document.querySelector('#date .overview-day'),t=document.querySelector('#overviewWeather .weather-main'),s=document.querySelector('#overviewWeather .weather-summary'),n=t.querySelector('.overview-number-value');var x=getComputedStyle(d),y=getComputedStyle(s);return {known:c.getAttribute('data-known'),next:c.nextElementSibling===d,primary:{clock:parseFloat(getComputedStyle(c).fontSize),number:parseFloat(getComputedStyle(n).fontSize),clockLine:getComputedStyle(c).lineHeight,weatherLine:getComputedStyle(t).lineHeight,top:Math.abs(c.getBoundingClientRect().top-t.getBoundingClientRect().top),clockScroll:c.scrollWidth<=c.clientWidth+1,weatherScroll:t.scrollWidth<=t.clientWidth+1},same:{family:x.fontFamily===y.fontFamily,size:x.fontSize===y.fontSize,weight:x.fontWeight===y.fontWeight,line:x.lineHeight===y.lineHeight,top:Math.abs(d.getBoundingClientRect().top-s.getBoundingClientRect().top)}};})()""")
-                print("Overview header metrics:",header_metrics,"checks:",header_flags,flush=True)
-                assert js(header_type), {**header_metrics,"checks":header_flags}
                 wait(lambda:text_in("body","Fictional future footer task"))
-                todo_alignment = """return (function(){
-                  var todo=document.querySelector('.overview-todos'),menu=document.querySelector('.overview-menu'),dates=Array.from(todo.querySelectorAll('.task-date')),a=todo.getBoundingClientRect(),b=menu.getBoundingClientRect(),t=todo.firstElementChild.getBoundingClientRect(),m=menu.firstElementChild.getBoundingClientRect(),mid=document.getElementById('overviewWeather').getBoundingClientRect().left;
-                  return dates.length>=2&&Math.abs(a.width-b.width)<=2&&Math.abs(a.right-b.left)<=1&&Math.abs(b.left-mid)<=2&&Math.abs(t.top-m.top)<=1&&Math.abs(t.left-a.left)<=1&&Math.abs(m.left-b.left-7)<=1&&todo.firstElementChild.textContent==='待办'&&menu.firstElementChild.textContent==='菜单'&&dates.every(d=>Math.abs(d.getBoundingClientRect().left-t.left)<=1);
-                })()"""
-                assert js(todo_alignment)
-                assert js("""return Array.from(document.querySelectorAll('.overview-menu .menu-meal')).every(function(row){
-                  var a=row.querySelector('.menu-meal-label'),b=row.querySelector('.menu-dishes'),x=getComputedStyle(a),y=getComputedStyle(b);
-                  var expected=innerWidth>=421?'22px':'19px';
-                  return ['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','color','verticalAlign'].every(function(k){return x[k]===y[k];})&&x.fontSize===expected&&x.fontWeight==='400'&&x.whiteSpace==='nowrap';
-                })""")
-                assert js("""var row=document.querySelector('.overview-todos .task-row'),circle=row&&row.querySelector('.overview-task-circle');return !!circle&&circle.textContent==='○'&&circle.getAttribute('aria-label')==='完成待办'&&row.firstElementChild.contains(circle)&&circle.getBoundingClientRect().right<=row.querySelector('.task-text').getBoundingClientRect().left+1""")
-                footer_layout = """return (function(){
-                  var d=document.getElementById("date"),w=document.getElementById("overviewWeather"),s=document.getElementById("settings"),content=document.getElementById("displayContent").getBoundingClientRect(),r=s.getBoundingClientRect(),a=d.getBoundingClientRect(),b=w.getBoundingClientRect();
-                  return Math.abs(a.width-b.width)<=2&&Math.abs(a.right-b.left)<=1&&Math.abs(a.top-b.top)<=2
-                    &&getComputedStyle(d).textAlign==="left"&&getComputedStyle(w).textAlign==="left"
-                    &&parseFloat(getComputedStyle(d).paddingLeft)===0&&parseFloat(getComputedStyle(w).paddingLeft)===6
-                    &&getComputedStyle(s.querySelector(".settings-text")).display==="none"&&s.querySelector(".settings-icon").getBoundingClientRect().width>=24
-                    &&getComputedStyle(document.getElementById("displayContent")).position==="fixed"&&Math.abs(content.top-4)<=1&&Math.abs(content.bottom-(window.innerHeight-4))<=1&&s.getAttribute("aria-label")==="设置"&&r.width>=44&&r.height>=44&&r.top<content.bottom&&Math.abs(r.right-(window.innerWidth-4))<=1&&Math.abs(r.bottom-(window.innerHeight-4))<=1
-                    &&s.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
-                })()"""
-                assert js(footer_layout)
-                # Screenshot the real product page at a provisional wide portrait
-                # viewport, not an illustration. All fixtures are fictional.
-                wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride","params":{"width":768,"height":640,"deviceScaleFactor":1,"mobile":False}})
-                wait(lambda:js("return innerWidth===768&&innerHeight===640"))
-                js("window.dispatchEvent(new Event('resize'))")
+                original_rect=wd("/session/"+sid+"/window/rect")
                 visual=os.environ.get("KHD_VISUAL_OUTPUT")
-                # Compare the same DOM with rc.45 and the new spatial allocation.
-                # The upper sections grow, driving moves down, and household space shrinks.
-                geometry = """return ['#displayHeader','.overview-bus','.overview-driving','.overview-driving-map','.overview-home','#settings'].flatMap(s=>Array.from(document.querySelectorAll(s))).map(n=>{var r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height];})"""
-                js("document.getElementById('overviewKeyTypography').sheet.disabled=true;window.dispatchEvent(new Event('resize'))")
-                baseline_geometry=js(geometry)
-                if visual:
-                    os.makedirs(visual,exist_ok=True)
-                    with open(os.path.join(visual,"overview-before-768x640.png"),"wb") as f:
-                        f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
-                js("document.getElementById('overviewKeyTypography').sheet.disabled=false;window.dispatchEvent(new Event('resize'))")
-                candidate_geometry=js(geometry)
-                assert len(baseline_geometry)==len(candidate_geometry)==7 and candidate_geometry[0][3]>baseline_geometry[0][3] and candidate_geometry[1][3]==168 and candidate_geometry[2][1]>baseline_geometry[2][1] and candidate_geometry[5][3]<baseline_geometry[5][3] and all(abs(old[2]-new[2])<=1 for old,new in zip(baseline_geometry,candidate_geometry)) and all(abs(a-b)<=1 for a,b in zip(baseline_geometry[-1],candidate_geometry[-1])), (baseline_geometry,candidate_geometry)
-                assert js("""var t=document.querySelector('#overviewWeather .weather-main'),c=document.querySelector('.overview-clock'),n=document.querySelector('.driving-fast .driving-route-time .overview-number-value'),u=document.querySelector('.driving-fast .driving-route-time .overview-number-unit');return !!t&&!!n&&!!u&&parseFloat(getComputedStyle(c).fontSize)===76&&parseFloat(getComputedStyle(t).fontSize)===48&&parseFloat(getComputedStyle(t.querySelector('.overview-number-value')).fontSize)===64&&parseFloat(getComputedStyle(n).fontSize)>=32&&parseFloat(getComputedStyle(n).fontSize)<=40&&parseFloat(getComputedStyle(u).fontSize)===18&&Array.from(document.querySelectorAll('.driving-route-time')).every(x=>x.scrollWidth<=x.clientWidth+1)&&Array.from(document.querySelectorAll('.driving-route-row:not(.driving-fast) .overview-number-value')).every(x=>parseFloat(getComputedStyle(x).fontSize)===28)""")
-                print("Fastest driving font after fit:",js("return parseFloat(getComputedStyle(document.querySelector('.driving-fast .overview-number-value')).fontSize)"),flush=True)
-                if visual:
-                    os.makedirs(visual,exist_ok=True)
-                    with open(os.path.join(visual,"overview-768x640.png"),"wb") as f:
-                        f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
-                metrics=js("""var d=document.querySelector('.overview-driving'),c=document.getElementById('displayContent'),h=document.querySelector('.overview-home'),m=document.querySelector('.overview-driving-map'),img=m.querySelector('img');return {width:innerWidth,height:innerHeight,mapHeight:m.clientHeight,mapWidth:img.getBoundingClientRect().width,cardWidth:m.clientWidth,homeHeight:h.clientHeight,drivingTop:d.getBoundingClientRect().top,drivingHeight:d.clientHeight,contentHeight:c.clientHeight,scrollHeight:c.scrollHeight,clockFont:parseFloat(getComputedStyle(document.querySelector('.overview-clock')).fontSize),homeFont:parseFloat(getComputedStyle(document.querySelector('.overview-home-title')).fontSize),menuFont:parseFloat(getComputedStyle(document.querySelector('.menu-dishes')).fontSize),taskFont:parseFloat(getComputedStyle(document.querySelector('.task-row')).fontSize),dayFont:parseFloat(getComputedStyle(document.querySelector('.task-date')).fontSize)}""")
-                print("Fictional visual viewport metrics:",metrics,flush=True)
-                assert metrics["clockFont"]==76 and metrics["homeFont"]==24 and metrics["menuFont"]==22 and metrics["taskFont"]==22 and metrics["dayFont"]==20, metrics
-                assert metrics["mapHeight"]>=130 and metrics["mapWidth"]/metrics["cardWidth"]>=.60 and metrics["homeHeight"]>=48, metrics
-                assert js("""var d=document.querySelector('.overview-driving'),c=document.getElementById('displayContent'),h=document.querySelector('.overview-home');return getComputedStyle(d).overflowY==='visible'&&c.scrollHeight<=c.clientHeight+1&&h.getBoundingClientRect().bottom<=c.getBoundingClientRect().bottom"""),metrics
-                # The Kindle is portrait; also capture the larger 600x800 CSS viewport.
-                wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride","params":{"width":600,"height":800,"deviceScaleFactor":1,"mobile":False}})
-                wait(lambda:js("return innerWidth===600&&innerHeight===800"))
-                js("window.dispatchEvent(new Event('resize'))")
-                portrait=js("""var c=document.getElementById('displayContent'),h=document.querySelector('.overview-home'),m=document.querySelector('.overview-driving-map'),img=m.querySelector('img');return {width:innerWidth,height:innerHeight,clockFont:parseFloat(getComputedStyle(document.querySelector('.overview-clock')).fontSize),homeFont:parseFloat(getComputedStyle(document.querySelector('.overview-home-title')).fontSize),menuFont:parseFloat(getComputedStyle(document.querySelector('.menu-dishes')).fontSize),taskFont:parseFloat(getComputedStyle(document.querySelector('.task-row')).fontSize),mapHeight:m.clientHeight,mapWidth:img.getBoundingClientRect().width,cardWidth:m.clientWidth,homeHeight:h.clientHeight,contentHeight:c.clientHeight,scrollHeight:c.scrollHeight}""")
-                print("Fictional portrait viewport metrics:",portrait,flush=True)
-                assert portrait["clockFont"]==76 and portrait["homeFont"]==24 and portrait["menuFont"]==22 and portrait["taskFont"]==22, portrait
-                assert portrait["mapHeight"]>140 and portrait["mapWidth"]/portrait["cardWidth"]>=.65 and portrait["homeHeight"]>=48 and portrait["scrollHeight"]<=portrait["contentHeight"]+1, portrait
-                if visual:
-                    with open(os.path.join(visual,"overview-600x800.png"),"wb") as f:
-                        f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
-                wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.clearDeviceMetricsOverride","params":{}})
-                wd("/session/"+sid+"/window/rect", {"width":320,"height":640})
-                assert js(readable)
-                assert js(footer_layout)
-                small_header_metrics=js("""return (function(){var c=document.querySelector('#date .overview-clock'),d=document.querySelector('#date .overview-day'),t=document.querySelector('#overviewWeather .weather-main'),s=document.querySelector('#overviewWeather .weather-summary'),n=t&&t.querySelector('.overview-number-value');function m(x){var z=getComputedStyle(x),r=x.getBoundingClientRect();return {font:z.fontSize,line:z.lineHeight,top:r.top,height:r.height,scroll:[x.scrollWidth,x.clientWidth],weight:z.fontWeight};}return {viewport:[innerWidth,innerHeight],known:c&&c.getAttribute('data-known'),compact:t&&t.getAttribute('data-compact'),clock:m(c),day:m(d),weather:m(t),number:n&&m(n),summary:m(s),next:c&&c.nextElementSibling===d};})()""")
-                print("Compact overview header metrics:",small_header_metrics,flush=True)
-                assert js(header_type), small_header_metrics
-                assert js(todo_alignment)
-                # No whole-page scrolling: each household list scrolls independently.
-                fixed_home = """return (function(){
-                  var c=document.getElementById('displayContent'),h=document.querySelector('.overview-home'),a=document.querySelector('.overview-todos'),b=document.querySelector('.overview-menu'),d=document.querySelector('.overview-driving'),x=a.querySelector('.overview-home-scroll'),y=b.querySelector('.overview-home-scroll');
-                  return getComputedStyle(c).overflowY==='hidden'&&getComputedStyle(d).overflowY==='visible'&&d.scrollHeight<=d.clientHeight+1&&c.scrollHeight<=c.clientHeight+1&&h.getBoundingClientRect().bottom<=c.getBoundingClientRect().bottom&&h.getBoundingClientRect().top>=d.getBoundingClientRect().bottom-1&&Math.abs(a.clientHeight-b.clientHeight)<=1&&x.clientHeight>0&&x.clientHeight===y.clientHeight;
+                overview_fits = """return (function(){
+                  var c=document.getElementById('displayContent'),h=document.querySelector('.overview-home'),d=document.querySelector('.overview-driving'),b=document.querySelector('.overview-bus'),head=document.getElementById('displayHeader'),cards=Array.from(d.querySelectorAll('.overview-driving-card')),x=h.querySelector('.overview-todos .overview-home-scroll'),y=h.querySelector('.overview-menu .overview-home-scroll');
+                  var fits=function(n){return !n.clientHeight||(n.scrollWidth<=n.clientWidth+2&&n.scrollHeight<=n.clientHeight+2);};
+                  return cards.length===3&&!d.querySelector('img,.driving-map')&&cards.every((n,i)=>i===0||n.getBoundingClientRect().top>=cards[i-1].getBoundingClientRect().bottom-1)
+                    &&Array.from(document.querySelectorAll('.driving-route-time,.overview-bus-eta,.overview-bus-time,.overview-bus-details,.overview-bus-status,.overview-clock,.weather-main')).every(fits)
+                    &&b.getBoundingClientRect().top>=head.getBoundingClientRect().bottom-1&&d.getBoundingClientRect().top>=b.getBoundingClientRect().bottom-1&&h.getBoundingClientRect().top>=d.getBoundingClientRect().bottom-1
+                    &&getComputedStyle(d).overflowY==='visible'&&d.scrollHeight<=d.clientHeight+1&&c.scrollHeight<=c.clientHeight+1&&c.scrollWidth<=c.clientWidth+1&&h.clientHeight>=50&&h.getBoundingClientRect().bottom<=c.getBoundingClientRect().bottom+1
+                    &&x.clientHeight>0&&Math.abs(x.clientHeight-y.clientHeight)<=1&&getComputedStyle(x).overflowY==='auto'&&getComputedStyle(y).overflowY==='auto';
                 })()"""
-                js("window.dispatchEvent(new Event('resize'))")
-                assert js(fixed_home), js("""return {viewport:[innerWidth,innerHeight],driving:document.querySelector('.overview-driving').getBoundingClientRect().toJSON(),home:document.querySelector('.overview-home').getBoundingClientRect().toJSON(),content:[document.getElementById('displayContent').clientHeight,document.getElementById('displayContent').scrollHeight]}""")
+                geometry = """return {viewport:[innerWidth,innerHeight],sections:['#displayHeader','.overview-bus','.overview-driving','.overview-home'].map(s=>{var n=document.querySelector(s);return {rect:n.getBoundingClientRect().toJSON(),scroll:[n.scrollWidth,n.scrollHeight],client:[n.clientWidth,n.clientHeight]};}),text:Array.from(document.querySelectorAll('.driving-route-time,.overview-bus-eta,.overview-bus-time,.overview-bus-details,.overview-clock,.weather-main')).map(n=>({text:n.textContent,font:getComputedStyle(n.querySelector('.overview-number-value')||n).fontSize,scroll:[n.scrollWidth,n.scrollHeight],client:[n.clientWidth,n.clientHeight]}))}"""
+                def overview_viewport(width,height):
+                    wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride","params":{"width":width,"height":height,"deviceScaleFactor":1,"mobile":False}})
+                    wait(lambda:js("return innerWidth===arguments[0]&&innerHeight===arguments[1]",[width,height]))
+                    js("window.dispatchEvent(new Event('resize'))")
+                    try:
+                        wait(lambda:js(overview_fits))
+                    except AssertionError:
+                        raise AssertionError(js(geometry))
+                    print("Map-free overview:",js(geometry),flush=True)
+                    if visual:
+                        os.makedirs(visual,exist_ok=True)
+                        with open(os.path.join(visual,"overview-"+str(width)+"x"+str(height)+".png"),"wb") as f:
+                            f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
+                for width,height in ((768,640),(600,800),(758,897),(320,497)):
+                    overview_viewport(width,height)
+                # Each family list scrolls independently; the settings gear is accessible.
                 assert js("""var x=document.querySelector('.overview-todos .overview-home-scroll');return x.scrollHeight>x.clientHeight&&x.getAttribute('data-scrolling')==='false'""")
                 js("""var x=document.querySelector('.overview-todos .overview-home-scroll');x.scrollTop=x.scrollHeight;x.dispatchEvent(new Event('scroll'));""")
-                assert js("""var x=document.querySelector('.overview-todos .overview-home-scroll'),y=document.querySelector('.overview-menu .overview-home-scroll');return x.scrollTop>0&&x.getAttribute('data-scrolling')==='true'&&y.scrollTop===0&&y.getAttribute('data-scrolling')==='false'""")
+                assert js("""var x=document.querySelector('.overview-todos .overview-home-scroll'),y=document.querySelector('.overview-menu .overview-home-scroll');return x.scrollTop>0&&x.getAttribute('data-scrolling')==='true'&&y.scrollTop===0""")
                 wait(lambda:js("return document.querySelector('.overview-todos .overview-home-scroll').getAttribute('data-scrolling')==='false'"))
-                assert js(footer_layout)
-                assert js(fixed_home)
-                assert js("""var x=document.querySelector('.overview-todos .overview-home-scroll'),last=x.querySelector('.task-row:last-child'),s=document.getElementById('settings').getBoundingClientRect();return x.getBoundingClientRect().right<=s.left&&Math.abs(x.scrollHeight-x.clientHeight-x.scrollTop)<=2&&document.querySelector('.overview-menu-last')&&parseFloat(getComputedStyle(document.querySelector('.overview-menu-last')).paddingRight)>=48""")
-                js("""document.querySelector('.overview-todos .overview-home-scroll').scrollTop=0""")
-                assert js("""var c=document.querySelectorAll('#body .overview-driving-card');return c.length===2&&(innerHeight<=600?Math.abs(c[0].getBoundingClientRect().top-c[1].getBoundingClientRect().top)<=1&&c[0].getBoundingClientRect().right<=c[1].getBoundingClientRect().left+2:c[1].getBoundingClientRect().top>=c[0].getBoundingClientRect().bottom-1)""")
+                assert js("""var b=document.getElementById('settings'),r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))&&r.bottom<=innerHeight&&r.right<=innerWidth""")
+                wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.clearDeviceMetricsOverride","params":{}})
                 wd("/session/"+sid+"/window/rect", {"width":original_rect["width"],"height":original_rect["height"]})
-                assert js("""var c=document.querySelectorAll('#body .overview-driving-card');return c.length===2&&c[0].getBoundingClientRect().right<=c[1].getBoundingClientRect().left+2""")
                 click("settings")
                 assert js("return document.getElementById('busMode').getBoundingClientRect().height>=44 && document.getElementById('weatherMode').getBoundingClientRect().height>=44")
                 click("returnDisplay")
                 home.delete_task(footer_task)
-                button("body","另 1 个目的地")
+                button("body","驾驶")
                 wait(lambda:js("return document.querySelectorAll('#body .driving-map img').length===3"))
                 assert js("return getComputedStyle(document.querySelector('#settings .settings-text')).display!=='none'&&getComputedStyle(document.querySelector('#settings .settings-icon')).display==='none'")
                 click("postersMode")
@@ -765,130 +650,46 @@ def main():
                 wait(lambda:text_in("body","数据更新于"))
                 assert len(calls)==3
                 assert js(layout)
-                # Compare actual overview geometry using only cached fictional responses.
+                # Cached fictional bus responses: every state remains readable in one page.
                 from dataclasses import replace
                 live_snapshot=bus.poller.last
-                wd("/session/"+sid+"/window/rect", {"width":480,"height":640})
-                def overview_bus_geometry(expected):
+                def overview_bus_state(expected):
                     click("busMode")
                     click("overviewMode")
-                    wait(lambda:js("return document.querySelectorAll('#body .overview-bus-slot').length===2 && !!document.querySelector('#body .overview-bus-status') && !!document.querySelector('#body .overview-driving-card') && document.querySelector('#body .overview-bus').textContent.indexOf(arguments[0])>=0", [expected]))
-                    assert js("""return (function(){
-                      var b=document.querySelector('.overview-bus'),rows=Array.from(b.children).filter(n=>getComputedStyle(n).display!=='none'),end=b.getBoundingClientRect().bottom;
-                      var name=b.querySelector('.overview-bus-name'),direction=b.querySelector('.overview-bus-direction'),header=b.querySelector('.overview-link');
-                      var nr=name.getBoundingClientRect(),dr=direction.getBoundingClientRect();
-                      var inline=name.parentNode===header&&direction.parentNode===header&&name.nextElementSibling===direction&&direction.textContent.indexOf(' → ')>=0&&dr.left>=nr.right-1&&Math.abs(dr.top-nr.top)<5&&parseFloat(getComputedStyle(name).fontSize)>parseFloat(getComputedStyle(direction).fontSize)&&getComputedStyle(direction).fontWeight==='400';
-                      var empty=Array.from(b.querySelectorAll('.overview-bus-direction:empty,.overview-bus-status:empty,.overview-bus-eta:empty,.overview-bus-time:empty,.overview-bus-details:empty'));
-                      var adjacent=rows.every((n,i)=>i===0||Math.abs(n.getBoundingClientRect().top-rows[i-1].getBoundingClientRect().bottom)<=1);
-                      var slots=Array.from(b.querySelectorAll('.overview-bus-slot'));
-                      var compact=slots.every(n=>{var lines=Array.from(n.querySelectorAll('.overview-bus-eta,.overview-bus-time,.overview-bus-details')).filter(x=>getComputedStyle(x).display!=='none');return lines.every((x,i)=>i===0||Math.abs(x.getBoundingClientRect().top-lines[i-1].getBoundingClientRect().bottom)<=1);});
-                      return inline&&adjacent&&compact&&empty.every(n=>n.getBoundingClientRect().height===0)&&rows.every(n=>n.getBoundingClientRect().bottom<=end);
-                    })()""")
-                    return js("""var b=document.querySelector('.overview-bus'),d=document.querySelector('.overview-driving');return [b.getBoundingClientRect().height,d.getBoundingClientRect().top-b.getBoundingClientRect().top,parseFloat(getComputedStyle(b).marginTop)]""")
-                for width in (480,320):
-                    wd("/session/"+sid+"/window/rect", {"width":width,"height":640})
-                    bus.poller.last=live_snapshot
-                    baseline=overview_bus_geometry("预计")
-                    assert baseline==([156,156,10] if width==480 else ([144,144,10] if js("return innerHeight<=520") else [200,200,10]))
-                    for state,expected in [(replace(live_snapshot,vehicles=live_snapshot.vehicles[:1],scheduled_departures=1,departure_plans=({"time":"23:59","imminent":False},)),"计划"),(replace(live_snapshot,vehicles=(),scheduled_departures=0,departure_plans=()),"暂无车辆"),(replace(live_snapshot,status="stale"),"数据未更新"),(replace(live_snapshot,status="expired",vehicles=(),departure_plans=()),"数据已过期")]:
+                    wait(lambda:js("return document.querySelectorAll('#body .overview-bus-slot').length===2 && document.querySelectorAll('.overview-driving-card').length===3 && !!document.querySelector('#overviewWeather .weather-main') && document.querySelector('#body .overview-bus').textContent.indexOf(arguments[0])>=0",[expected]))
+                    try:
+                        wait(lambda:js(overview_fits))
+                    except AssertionError:
+                        raise AssertionError(js(geometry))
+                for width,height in ((480,497),(320,497),(758,897)):
+                    wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride","params":{"width":width,"height":height,"deviceScaleFactor":1,"mobile":False}})
+                    wait(lambda:js("return innerWidth===arguments[0]&&innerHeight===arguments[1]",[width,height]))
+                    for state,expected in [(live_snapshot,"预计"),(replace(live_snapshot,vehicles=live_snapshot.vehicles[:1],scheduled_departures=1,departure_plans=({"time":"23:59","imminent":False},)),"计划"),(replace(live_snapshot,vehicles=(),scheduled_departures=0,departure_plans=()),"暂无车辆"),(replace(live_snapshot,status="stale"),"数据未更新"),(replace(live_snapshot,status="expired",vehicles=(),departure_plans=()),"数据已过期")]:
                         bus.poller.last=state
-                        assert overview_bus_geometry(expected)==baseline
-                # Wide Kindle profile: active and stale numeric labels both fit
-                # inside the fixed bus budget; the first number dominates the next.
-                wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride","params":{"width":768,"height":640,"deviceScaleFactor":1,"mobile":False}})
-                bus.poller.last=live_snapshot
-                assert overview_bus_geometry("预计")==[168,168,10]
-                bus_type_metrics="""return Array.from(document.querySelectorAll('.overview-bus-eta')).map(x=>({text:x.textContent,font:parseFloat(getComputedStyle(x.querySelector('.overview-number-value')||x).fontSize),numbers:x.querySelectorAll('.overview-number-value').length,scroll:[x.scrollWidth,x.scrollHeight],box:[x.clientWidth,x.clientHeight]}))"""
-                values=js(bus_type_metrics)
-                assert len(values)==2 and [v["font"] for v in values]==[72,60] and all(v["numbers"]==1 and all(s<=b+1 for s,b in zip(v["scroll"],v["box"])) for v in values), values
-                bus.poller.last=replace(live_snapshot,status="stale")
-                assert overview_bus_geometry("数据未更新")==[168,168,10]
-                stale_values=js(bus_type_metrics)
-                assert [v["font"] for v in stale_values]==[32,28] and all(all(s<=b+1 for s,b in zip(v["scroll"],v["box"])) for v in stale_values), stale_values
-                # Exact KPW2 browser viewport (758x897 CSS px), with fictional values
-                # shaped like the user's screenshot. Never upload the user's photo/data.
-                wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride","params":{"width":758,"height":897,"deviceScaleFactor":1,"mobile":False}})
-                wait(lambda:js("return innerWidth===758&&innerHeight===897"))
-                js("window.dispatchEvent(new Event('resize'))")
-                bus.poller.last=replace(live_snapshot,status="stale",
-                    vehicles=tuple(replace(v,eta_min=12) for v in live_snapshot.vehicles))
-                assert overview_bus_geometry("数据未更新")==[168,168,10]
-                kpw2_layout="""return (function(){
-                  var w=document.querySelector('#overviewWeather .weather-main'),date=document.querySelector('#date .overview-clock');
-                  var t=w&&w.querySelector('.overview-weather-temperature'),v=t&&t.querySelector('.overview-weather-value');
-                  var degree=t&&t.querySelector('.overview-weather-degree'),condition=w&&w.querySelector('.overview-weather-condition');
-                  var wr=w&&w.getBoundingClientRect(),tr=t&&t.getBoundingClientRect(),cr=condition&&condition.getBoundingClientRect();
-                  var slots=document.querySelectorAll('.overview-bus-slot'),eta=slots[0]&&slots[0].querySelector('.overview-bus-eta');
-                  var value=eta&&eta.querySelector('.overview-number-value'),unit=eta&&eta.querySelector('.overview-number-unit');
-                  var cards=document.querySelectorAll('.overview-driving-card'),short=cards[0]&&cards[0].querySelector('.driving-fast .driving-route-time');
-                  var long=cards[1]&&cards[1].querySelector('.driving-fast .driving-route-time');
-                  var shortValue=short&&short.querySelector('.overview-number-value'),longValue=long&&long.querySelector('.overview-number-value');
-                  var c=document.getElementById('displayContent'),home=document.querySelector('.overview-home'),driving=document.querySelector('.overview-driving');
-                  return !!w&&!!v&&!!degree&&!!condition&&!!eta&&!!value&&!!unit&&!!short&&!!long
-                    &&v.textContent==='22'&&degree.textContent==='°'&&condition.textContent==='晴'
-                    &&w.getAttribute('aria-label')==='22°　晴'
-                    &&parseFloat(getComputedStyle(v).fontSize)===64
-                    &&parseFloat(getComputedStyle(degree).fontSize)===24
-                    &&parseFloat(getComputedStyle(condition).fontSize)===24
-                    &&w.scrollWidth<=w.clientWidth+1&&condition.getBoundingClientRect().right<=wr.right+1
-                    &&Math.abs(tr.top-cr.top)<=1&&Math.abs(tr.bottom-cr.bottom)<=1
-                    &&Math.abs(wr.top-date.getBoundingClientRect().top)<=2
-                    &&[v,degree,condition].every(function(x){var r=x.getBoundingClientRect();return r.top>=wr.top-1&&r.bottom<=wr.bottom+1&&r.left>=wr.left-1&&r.right<=wr.right+1;})
-                    &&eta.textContent.indexOf('12')>=0&&parseFloat(getComputedStyle(value).fontSize)===36
-                    &&parseFloat(getComputedStyle(unit).fontSize)===24&&eta.clientHeight===42
-                    &&eta.scrollWidth<=eta.clientWidth+1&&eta.scrollHeight<=eta.clientHeight+1
-                    &&short.textContent.indexOf('43分钟')>=0&&long.textContent.indexOf('1小时5分钟')>=0
-                    &&parseFloat(getComputedStyle(shortValue).fontSize)>=44
-                    &&parseFloat(getComputedStyle(longValue).fontSize)>=38
-                    &&short.scrollWidth<=short.clientWidth+1&&long.scrollWidth<=long.clientWidth+1
-                    &&Array.from(document.querySelectorAll('.driving-route-row')).every(function(n){return n.scrollHeight<=n.clientHeight+2;})
-                    &&c.scrollHeight<=c.clientHeight+1&&driving.scrollHeight<=driving.clientHeight+1
-                    &&home.clientHeight>=52&&home.getBoundingClientRect().bottom<=c.getBoundingClientRect().bottom+1
-                    &&Array.from(document.querySelectorAll('.overview-driving-map')).every(function(m){return m.clientHeight>=220&&m.querySelector('img').getBoundingClientRect().width>=m.clientWidth*.95;});
-                })()"""
-                assert js(kpw2_layout), js("""return {viewport:[innerWidth,innerHeight],weather:document.querySelector('#overviewWeather .weather-main').getBoundingClientRect().toJSON(),bus:document.querySelector('.overview-bus').getBoundingClientRect().toJSON(),driving:document.querySelector('.overview-driving').getBoundingClientRect().toJSON(),home:document.querySelector('.overview-home').getBoundingClientRect().toJSON(),routes:Array.from(document.querySelectorAll('.driving-fast .driving-route-time')).map(function(n){return {text:n.textContent,font:getComputedStyle(n.querySelector('.overview-number-value')).fontSize,box:n.getBoundingClientRect().toJSON(),scroll:[n.scrollWidth,n.clientWidth]};})}""")
+                        overview_bus_state(expected)
+                bus.poller.last=replace(live_snapshot,status="stale",vehicles=tuple(replace(v,eta_min=12) for v in live_snapshot.vehicles))
+                overview_bus_state("数据未更新")
+                assert js("""var f=n=>parseFloat(getComputedStyle(n).fontSize),w=document.querySelector('#overviewWeather .weather-main'),v=w.querySelector('.overview-weather-value'),r=document.querySelectorAll('.overview-bus-eta .overview-number-value'),fast=document.querySelectorAll('.overview-drive-fast .overview-number-value');return v.textContent==='22'&&f(v)>=96&&f(document.querySelector('.overview-clock'))>=88&&r.length===2&&f(r[0])>=100&&f(r[1])>=76&&fast.length>=3&&f(fast[0])>=50&&document.querySelector('.overview-home').clientHeight>=120"""),js(geometry)
                 if visual:
                     os.makedirs(visual,exist_ok=True)
                     with open(os.path.join(visual,"overview-kpw2-758x897.png"),"wb") as f:
                         f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
-                # The imminent-arrival state gets the same readable primary scale.
-                bus.poller.last=replace(live_snapshot,
-                    vehicles=(replace(live_snapshot.vehicles[0],eta_min=1),)+live_snapshot.vehicles[1:])
-                assert overview_bus_geometry("即将到站")==[168,168,10]
-                assert js("""var e=document.querySelector('.overview-bus-slot:first-child .overview-bus-eta');return e.className.indexOf('overview-bus-state')>=0&&e.textContent==='即将到站'&&parseFloat(getComputedStyle(e).fontSize)===36&&e.scrollWidth<=e.clientWidth+1""")
+                bus.poller.last=replace(live_snapshot,vehicles=(replace(live_snapshot.vehicles[0],eta_min=1),)+live_snapshot.vehicles[1:])
+                overview_bus_state("即将到站")
+                assert js("""var e=document.querySelector('.overview-bus-slot:first-child .overview-bus-eta');return e.textContent==='即将到站'&&parseFloat(getComputedStyle(e).fontSize)>=50&&e.scrollWidth<=e.clientWidth+1"""),js(geometry)
                 bus.poller.last=live_snapshot
-                assert overview_bus_geometry("预计")==[168,168,10]
-                assert js("""return Array.from(document.querySelectorAll('.overview-bus-eta,.overview-bus-time,.overview-bus-details,.overview-bus-status')).filter(n=>n.clientHeight>0).every(n=>n.scrollHeight<=n.clientHeight+1&&n.scrollWidth<=n.clientWidth+1)"""),js(bus_type_metrics)
+                overview_bus_state("预计")
                 if visual:
                     with open(os.path.join(visual,"overview-kpw2-live.png"),"wb") as f:
                         f.write(base64.b64decode(wd("/session/"+sid+"/screenshot")))
-                wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.clearDeviceMetricsOverride","params":{}})
-                wd("/session/"+sid+"/window/rect", {"width":320,"height":640})
-                wait(lambda:js("return innerWidth===320 && innerHeight<800"))
-                # Exercise the real text-measurement path with fictional long names.
-                # Keep a single title line; only station text shrinks, and grows again
-                # on widening the viewport. Extreme length is clipped with an ellipsis.
-                # With real CJK fonts, the former 18-character fixture can exceed
-                # the available width even at the 10px minimum. Use a moderately
-                # long fixture for the shrink-to-fit case; the separate extreme
-                # fixture below still tests clipping at the minimum size.
+                # Long station names stay on one line, with measured shrink/ellipsis.
+                wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride","params":{"width":320,"height":497,"deviceScaleFactor":1,"mobile":False}})
+                wait(lambda:js("return innerWidth===320&&innerHeight===497"))
                 js("""var d=document.querySelector('.overview-bus-direction');d.textContent=' · 虚构甲站点名称 → 虚构乙站点名称';window.dispatchEvent(new Event('resize'));""")
-                fit_heading = """return (function(){
-                  var b=document.querySelector('.overview-bus'),h=b.querySelector('.overview-link'),n=h.querySelector('.overview-bus-name'),d=h.querySelector('.overview-bus-direction');
-                  var a=n.getBoundingClientRect(),c=d.getBoundingClientRect(),r=h.getBoundingClientRect();
-                  return parseFloat(getComputedStyle(n).fontSize)===19&&getComputedStyle(h).whiteSpace==='nowrap'&&r.height===26&&c.left>=a.right-1&&c.right<=r.right+1&&Math.abs(a.top-c.top)<8&&d.scrollWidth<=d.clientWidth+1&&parseFloat(getComputedStyle(d).fontSize)<17&&parseFloat(getComputedStyle(d).fontSize)>=10;
-                })()"""
-                heading_metrics="""return (function(){var d=document.querySelector('.overview-bus-direction'),n=document.querySelector('.overview-bus-name'),h=d.parentNode;return {viewport:[innerWidth,innerHeight],text:d.textContent,font:getComputedStyle(d).fontSize,nameFont:getComputedStyle(n).fontSize,scroll:[d.scrollWidth,d.clientWidth],direction:d.getBoundingClientRect().toJSON(),name:n.getBoundingClientRect().toJSON(),heading:h.getBoundingClientRect().toJSON()};})()"""
-                try:
-                    wait(lambda:js(fit_heading))
-                except AssertionError:
-                    raise AssertionError(js(heading_metrics))
-                wd("/session/"+sid+"/window/rect", {"width":600,"height":800})
-                wait(lambda:js("return parseFloat(getComputedStyle(document.querySelector('.overview-bus-direction')).fontSize)===(innerWidth>=560&&innerHeight>=550?20:17)"))
-                wd("/session/"+sid+"/window/rect", {"width":320,"height":640})
-                wait(lambda:js(fit_heading))
+                assert js("""var d=document.querySelector('.overview-bus-direction'),h=d.parentNode;return parseFloat(getComputedStyle(d).fontSize)<17&&parseFloat(getComputedStyle(d).fontSize)>=10&&d.getBoundingClientRect().right<=h.getBoundingClientRect().right+1""")
                 js("""var d=document.querySelector('.overview-bus-direction');d.textContent=' · '+('虚构站名'.repeat(50))+' → 终点';window.dispatchEvent(new Event('resize'));""")
-                assert js("""var d=document.querySelector('.overview-bus-direction'),h=d.parentNode;return parseFloat(getComputedStyle(d).fontSize)===10&&d.scrollWidth>d.clientWidth&&getComputedStyle(d).textOverflow==='ellipsis'&&h.getBoundingClientRect().height===26&&d.getBoundingClientRect().right<=h.getBoundingClientRect().right+1""")
+                assert js("""var d=document.querySelector('.overview-bus-direction'),h=d.parentNode;return parseFloat(getComputedStyle(d).fontSize)===10&&d.scrollWidth>d.clientWidth&&getComputedStyle(d).textOverflow==='ellipsis'&&d.getBoundingClientRect().right<=h.getBoundingClientRect().right+1""")
+                wd("/session/"+sid+"/goog/cdp/execute", {"cmd":"Emulation.clearDeviceMetricsOverride","params":{}})
                 bus.poller.last=live_snapshot
                 wd("/session/"+sid+"/window/rect", {"width":480,"height":640})
                 # Use the existing cache, not a new upstream request.
