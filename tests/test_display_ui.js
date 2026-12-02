@@ -21,7 +21,7 @@ const shopping={id:"test-item",label:"Example ingredient",completed:0};
 const sample={date,tasks:[task],posters:[poster],today_menu:[meal],week_menu:[meal],shopping:[shopping]};
 const bus={trip:{line:{name:"Example line"},boarding:{name:"A"},destination:{name:"B"}},snapshot:{status:"live",vehicles:[{position:1,eta_min:4,distance_m:300,stops_remaining:1},{position:2,eta_min:9,distance_m:null,stops_remaining:null}],scheduled_departures:0,fetched_at:"2026-01-05T00:00:00+00:00"}};
 let data=sample,fail=0,requests=0,clock=0,nextId=1,busRequests=0,busData=bus, autoMode="family", autoRequests=0;
-const weatherExample={status:"ready",name:"Example",sections:{daily:{status:"available",data:[{time:"2026-01-04",min:2,max:3},{time:"2026-01-05T06:00:00+08:00",min:16,max:24}]},current:{status:"available",source:"QWeather",fetched_at:"2026-01-05T00:00:00Z",attributions:["Example data provider"],data:{temp:20,text:"晴",time:"2026-01-05T00:00:00Z"}}}};
+const weatherExample={status:"ready",name:"Example",sections:{daily:{status:"available",source:"QWeather",fetched_at:"2026-01-05T00:00:00Z",attributions:["Example data provider"],data:[{time:"2026-01-04",text:"晴",min:2,max:3},{time:"2026-01-05T06:00:00+08:00",text:"晴",min:16,max:24}]},current:{status:"available",source:"QWeather",fetched_at:"2026-01-05T00:00:00Z",attributions:["Example data provider"],data:{temp:20,text:"晴",time:"2026-01-05T00:00:00Z"}}}};
 let weatherData=weatherExample;
 const timers=new Map();
 class FakeDate extends Date {static now(){return Date.parse(bus.snapshot.fetched_at)+clock;}}
