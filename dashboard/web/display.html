@@ -471,6 +471,32 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
  #body.overview-page .task-date,#body.overview-page .overview-menu .menu-date{font-size:24px}
  #body.overview-page .task-row,#body.overview-page .overview-menu .menu-meal{font-size:26px}
 }
+
+/* Short browser windows need room for both household lists even when both buses
+   have live detail and all three destinations have three routes. */
+@media(max-height:549px){
+ #date .overview-clock{font-size:32px;line-height:42px}
+ #overviewWeather .weather-main{height:42px;line-height:42px}
+ #overviewWeather .overview-weather-value{font-size:34px}
+ #overviewWeather .overview-weather-degree,#overviewWeather .overview-weather-condition{font-size:14px}
+ #date .overview-day,#overviewWeather .weather-summary{font-size:13px;line-height:20px}
+ #body.overview-page .overview-bus{margin-top:3px;padding:2px 0}
+ #body.overview-page .overview-bus-eta{min-height:44px}
+ #body.overview-page .overview-bus-slot:first-child .overview-number-value{font-size:40px}
+ #body.overview-page .overview-bus-slot+.overview-bus-slot .overview-number-value{font-size:32px}
+ #body.overview-page .overview-bus-slot:first-child .overview-bus-eta{font-size:24px}
+ #body.overview-page .overview-bus-slot+.overview-bus-slot .overview-bus-eta{font-size:20px}
+ #body.overview-page .overview-bus-eta .overview-number-unit{font-size:14px}
+ #body.overview-page .overview-bus-time,#body.overview-page .overview-bus-details{font-size:13px;line-height:18px}
+ #body.overview-page .overview-driving-card .overview-number-value{font-size:16px}
+ #body.overview-page .overview-drive-fast .overview-number-value{font-size:25px}
+ #body.overview-page .overview-drive-fast [data-long-duration="true"] .overview-number-value{font-size:20px}
+ #body.overview-page .overview-driving-card .overview-number-unit{font-size:11px}
+ #body.overview-page .overview-driving-card h2{font-size:16px}
+ #body.overview-page .overview-home-title{font-size:19px;min-height:25px}
+ #body.overview-page .overview-home-scroll{top:28px}
+ #body.overview-page .task-row,#body.overview-page .overview-menu .menu-meal{font-size:18px}
+}
 </style></head>
 <body><div id="login"><h1>家庭看板</h1><p>公交与家庭统一展示原型 · 本地网络</p><label for="token">只读访问令牌</label><input id="token" type="password" maxlength="128" autocomplete="off"><button id="connect" type="button">连接</button></div>
 <p id="status" class="status" role="status"></p>
