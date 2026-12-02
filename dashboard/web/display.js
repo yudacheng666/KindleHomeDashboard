@@ -937,7 +937,8 @@ function fitOverviewFastestType(){
       size=Math.min(size,parseFloat(window.getComputedStyle(numbers[j]).fontSize));
     }
     var tallPortrait=wideOverview()&&window.innerHeight>=800,floor=wideOverview()?(longDuration?(tallPortrait?34:28):(tallPortrait?38:32)):(longDuration?26:28);
-    function setNumberSize(px){for(var k=0;k<numbers.length;k++)numbers[k].style.fontSize=px+"px";}
+    // ES5 strict mode forbids function declarations inside a loop body.
+    var setNumberSize=function(px){for(var k=0;k<numbers.length;k++)numbers[k].style.fontSize=px+"px";};
     // Tall portrait has room for a genuinely larger first row. Fit width,
     // including every numeric fragment, rather than comparing to the old
     // small row height. Keep maps and secondary rows unchanged.
