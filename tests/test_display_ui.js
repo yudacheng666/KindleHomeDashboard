@@ -81,11 +81,6 @@ weatherData={...weatherData,sections:{...weatherData.sections,hourly:{status:"av
 advance(30000);
 assert.equal(descendants(el("overviewWeather")).find(n=>n.className==="weather-main"),visibleWeather);
 assert.equal(el("date").children[1],overviewClock);assert.equal(el("date").children[0],overviewCalendar);
-const rangeData=weatherData;
-weatherData={...weatherData,sections:{...weatherData.sections,daily:{status:"available",data:[{time:"2026-01-06",min:99,max:100}]}}};advance(30000);
-assert.equal(descendants(el("overviewWeather")).find(n=>n.className==="overview-weather-range").textContent,"今日温度范围未知");
-weatherData=rangeData;advance(30000);
-assert.equal(descendants(el("overviewWeather")).find(n=>n.className==="overview-weather-range").textContent,"16° – 24°");
 const readCount=requests;
 doc.hidden=true;events.visibilitychange();advance(30000);assert.equal(requests,readCount);
 doc.hidden=false;events.visibilitychange();
@@ -180,6 +175,11 @@ for(const state of ["paused","disabled","blocked","unverified","needs_selection"
   assert.ok(!descendants(el("body")).some(n=>n.className==="overview-bus-time"&&/预计|计划/.test(n.textContent)));
 }
 busData=bus;advance(15000);
+const rangeData=weatherData;
+weatherData={...weatherData,sections:{...weatherData.sections,daily:{status:"available",data:[{time:"2026-01-06",min:99,max:100}]}}};advance(30000);
+assert.equal(descendants(el("overviewWeather")).find(n=>n.className==="overview-weather-range").textContent,"今日温度范围未知");
+weatherData=rangeData;advance(30000);
+assert.equal(descendants(el("overviewWeather")).find(n=>n.className==="overview-weather-range").textContent,"16° – 24°");
 click("settings");assert.equal(el("manageLink").href,"/bus#return-overview");click("returnDisplay");
 data=sample;weatherData=weatherExample;busData=bus;
 click("weatherMode");assert.equal(el("date").children.length,0);assert.equal(el("displayNav")["data-overview"],"false");assert.equal(el("displayHeader").className,"");assert.equal(el("overviewWeather").className,"hidden");assert.equal(el("overviewWeather").children.length,0);heading("Example");assert.ok(!descendants(el("body")).some(n=>/^观测\s/.test(n.textContent)));assert.ok(!descendants(el("body")).some(n=>/和风天气|Open-Meteo|Example data provider/.test(n.textContent)||/qweather\.com|open-meteo\.com/.test(n.href||"")));assert.ok(!descendants(el("body")).some(n=>n.textContent.indexOf("天气服务由")>=0));assert.ok(descendants(el("body")).some(n=>n.textContent==="20°C　晴"));assert.ok(descendants(el("body")).some(n=>n.textContent.includes("暂不可用")));
