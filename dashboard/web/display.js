@@ -996,7 +996,7 @@ function renderOverviewWeather(){
   // before the home response arrives. Never use a different day's forecast.
   var now=serverNow(),day=overviewDay||(isFinite(now)?new Date(now+zoneOffset*60000).toISOString().slice(0,10):""),daily=s.daily,today=null;
   if(daily&&daily.status==="available"&&Array.isArray(daily.data)){
-    for(var i=0;i<daily.data.length;i++)if(daily.data[i].time===day){today=daily.data[i];break;}
+    for(var i=0;i<daily.data.length;i++)if(typeof daily.data[i].time==="string"&&daily.data[i].time.slice(0,10)===day){today=daily.data[i];break;}
   }
   var range=today&&typeof today.min==="number"&&isFinite(today.min)&&typeof today.max==="number"&&isFinite(today.max)&&today.min<=today.max?weatherNum(today.min,"°")+" – "+weatherNum(today.max,"°"):"今日温度范围未知";
   var key=JSON.stringify([v.name,v.status,c,day,range,weatherCursor,weatherPages.length,weatherPages.map(function(p){return [p.name,p.sections&&p.sections.alerts];})]);
