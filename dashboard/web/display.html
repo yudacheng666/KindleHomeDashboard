@@ -497,6 +497,52 @@ h1{font-size:30px;margin:4px 0}h2{font-size:24px}
  #body.overview-page .overview-home-scroll{top:28px}
  #body.overview-page .task-row,#body.overview-page .overview-menu .menu-meal{font-size:18px}
 }
+
+/* Quiet calendar, full-width weather, common left time column.
+   Keep the existing viewport profiles and use legacy block/table display. */
+#displayHeader.overview-header #headerRow{display:block}
+#displayHeader.overview-header #date{display:block;width:100%;padding:0;min-height:0;text-align:right;white-space:nowrap;font:normal 14px/22px sans-serif}
+#displayHeader.overview-header #date .overview-day,
+#displayHeader.overview-header #date .overview-clock,
+#displayHeader.overview-header #date .overview-clock[data-known="false"]{display:inline;font:inherit;margin:0;white-space:nowrap}
+#displayHeader.overview-header #date .overview-clock{margin-left:0.7em}
+#displayHeader.overview-header #overviewWeather{display:block;width:100%;border-left:0;padding:0}
+#overviewWeather .weather-main{height:auto;min-height:0;line-height:1.2;table-layout:fixed}
+#overviewWeather .overview-weather-temperature{width:30%;padding:0}
+#overviewWeather .overview-weather-condition{width:40%;padding:0 3px;vertical-align:middle}
+#overviewWeather .overview-weather-text,#overviewWeather .overview-weather-range{display:block;line-height:1.25;word-wrap:break-word}
+#overviewWeather .overview-weather-text{font-weight:bold}
+#overviewWeather .overview-weather-range{font-size:14px;font-weight:normal}
+#overviewWeather .weather-summary{display:table-cell;vertical-align:middle;text-align:right;width:30%;font:normal 13px/1.4 sans-serif;white-space:normal;overflow:visible}
+#overviewWeather .weather-summary span{display:block}
+#body.overview-page .overview-drive-fast{width:30%;padding-left:0}
+#body.overview-page .overview-drive-name{width:32%;padding-left:3px}
+#body.overview-page .overview-drive-alt{width:auto}
+#body.overview-page .overview-drive-fast .driving-route-time{text-align:left}
+#body.overview-page .overview-bus-eta .overview-number-value,
+#body.overview-page .overview-bus-eta .overview-number-unit{vertical-align:baseline}
+/* Numeric labels keep their visible approximation marker. Align the leading
+   time field of each driving row with the leading time field of the bus. */
+@media(min-width:421px) and (min-height:550px){
+ #displayHeader.overview-header #date{font:normal 18px/26px sans-serif}
+ #overviewWeather .overview-weather-range{font-size:23px}
+ #overviewWeather .weather-summary{font-size:18px}
+}
+@media(min-width:700px) and (min-height:820px){
+ #displayNav[data-overview="true"] + #displayContent{left:18px;right:18px}
+ #displayHeader.overview-header #date{font:normal 23px/34px sans-serif}
+ #overviewWeather .weather-main{min-height:116px}
+ #overviewWeather .overview-weather-range{font-size:34px}
+ #overviewWeather .overview-weather-text{font-size:30px}
+ #overviewWeather .weather-summary{font-size:23px}
+ #body.overview-page .overview-bus{margin-top:10px;padding-top:9px;border-top:2px solid #111}
+ #body.overview-page .overview-driving,#body.overview-page .overview-home{border-top:2px solid #111}
+ #body.overview-page .overview-drive-fast{width:31%}
+ #body.overview-page .overview-drive-name{width:30%}
+ #body.overview-page .overview-drive-name h2{font-weight:normal}
+ #body.overview-page .overview-drive-alt .driving-route-time{text-align:left}
+ #body.overview-page .overview-drive-action .driving-reverse{border:0;background:#fff}
+}
 </style></head>
 <body><div id="login"><h1>家庭看板</h1><p>公交与家庭统一展示原型 · 本地网络</p><label for="token">只读访问令牌</label><input id="token" type="password" maxlength="128" autocomplete="off"><button id="connect" type="button">连接</button></div>
 <p id="status" class="status" role="status"></p>

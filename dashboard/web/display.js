@@ -320,6 +320,7 @@ function paintAge(){
     var day=isFinite(now)?new Date(now+zoneOffset*60000).toISOString().slice(0,10):overviewDay;
     var label=overviewDate(day);
     slotSet(overviewRoots.clock,time||"时间未知");if(overviewRoots.clock)overviewRoots.clock.setAttribute("data-known",time?"true":"false");slotSet(overviewRoots.day,label||"日期未知");
+    if(weatherPages.length)renderOverviewWeather();
   }else txt("date",time);
   // Overview has no normal timestamp row, but must still expire cached ETA locally.
   if(!etaSnapshot||(!ageNode&&(mode!=="overview"||["live","stale","no_live_data"].indexOf(etaSnapshot.status)<0)))return;
@@ -878,8 +879,8 @@ function stopOverview(){
 function overviewLayout(){
   var root=el("body");clear(root);root.className="overview-page";
   var dateRoot=el("date");txt("date","");clear(dateRoot);
-  overviewRoots.clock=append(dateRoot,"span","时间未知","overview-clock");
   overviewRoots.day=append(dateRoot,"span","日期未知","overview-day");
+  overviewRoots.clock=append(dateRoot,"span","时间未知","overview-clock");
   overviewRoots.bus=append(root,"section","","overview-bus");
   overviewRoots.weather=el("overviewWeather");clear(overviewRoots.weather);show("overviewWeather",true);el("displayHeader").className="overview-header";el("displayNav").setAttribute("data-overview","true");
   overviewRoots.driving=append(root,"div","","overview-driving");
@@ -927,18 +928,13 @@ function fitOverviewViewport(){
     var setNumberSize=function(px){for(var k=0;k<numbers.length;k++)numbers[k].style.fontSize=px+"px";};
     while(size>floor&&line.scrollWidth>line.clientWidth+1){size=Math.max(floor,size-2);setNumberSize(size);}
   }
-  var weather=overviewRoots.weather.querySelector(".weather-main"),clock=overviewRoots.clock;
-  if(clock&&clock.clientWidth){
-    clock.style.fontSize="";
-    var cs=parseFloat(window.getComputedStyle(clock).fontSize);
-    while(cs>22&&clock.scrollWidth>clock.clientWidth+1){cs-=2;clock.style.fontSize=cs+"px";}
-  }
+  var weather=overviewRoots.weather.querySelector(".weather-main");
   if(weather){
     var temp=weather.querySelector(".overview-weather-temperature");
     if(temp){
       var n=temp.querySelector(".overview-weather-value"),degree=temp.querySelector(".overview-weather-degree");
       n.style.fontSize="";
-      var available=weather.clientWidth*.64-10,ts=parseFloat(window.getComputedStyle(n).fontSize);
+      var available=temp.clientWidth-4,ts=parseFloat(window.getComputedStyle(n).fontSize);
       while(ts>20&&n.offsetWidth+degree.offsetWidth+4>available){ts-=2;n.style.fontSize=ts+"px";}
     }
   }
@@ -996,7 +992,14 @@ function renderOverviewBus(v){
 function renderOverviewWeather(){
   var root=overviewRoots.weather,v=weatherPages[weatherCursor];if(!root||!v)return;
   var s=v.sections||{},c=s.current;
-  var key=JSON.stringify([v.name,v.status,c,weatherCursor,weatherPages.length,weatherPages.map(function(p){return [p.name,p.sections&&p.sections.alerts];})]);
+  // Household date is from NAS; fall back to the synchronized bus clock
+  // before the home response arrives. Never use a different day's forecast.
+  var now=serverNow(),day=overviewDay||(isFinite(now)?new Date(now+zoneOffset*60000).toISOString().slice(0,10):""),daily=s.daily,today=null;
+  if(daily&&daily.status==="available"&&Array.isArray(daily.data)){
+    for(var i=0;i<daily.data.length;i++)if(daily.data[i].time===day){today=daily.data[i];break;}
+  }
+  var range=today&&typeof today.min==="number"&&isFinite(today.min)&&typeof today.max==="number"&&isFinite(today.max)&&today.min<=today.max?weatherNum(today.min,"°")+" – "+weatherNum(today.max,"°"):"今日温度范围未知";
+  var key=JSON.stringify([v.name,v.status,c,day,range,weatherCursor,weatherPages.length,weatherPages.map(function(p){return [p.name,p.sections&&p.sections.alerts];})]);
   if(key===overviewKeys.weather)return;
   overviewKeys.weather=key;clear(root);
   var line=append(root,"div","","overview-weather-line"),label=v.status==="disabled"?"天气未启用":v.status==="storage_error"?"天气配置或限额异常":c&&c.status==="available"?weatherNum(c.data.temp,"°")+"　"+c.data.text:"当前天气暂不可用";
@@ -1009,8 +1012,14 @@ function renderOverviewWeather(){
     var temperature=append(weather,"span","","overview-weather-temperature");
     append(temperature,"span",weatherNum(c.data.temp,""),"overview-weather-value overview-number-value");
     append(temperature,"span","°","overview-weather-degree");
-    append(weather,"span",c.data.text||"","overview-weather-condition");
-    append(line,"span","体感 "+weatherNum(c.data.feels,"°")+" · 湿度 "+weatherNum(c.data.humidity,"%"),"weather-summary");
+    var condition=append(weather,"span","","overview-weather-condition");
+    append(condition,"span",c.data.text||"","overview-weather-text");
+    var forecast=append(condition,"span",range,"overview-weather-range");
+    forecast.setAttribute("aria-label","今日最低至最高温度："+range);
+    var summary=append(weather,"span","","weather-summary");
+    append(summary,"span","体感 "+weatherNum(c.data.feels,"°"));
+    append(summary,"span","湿度 "+weatherNum(c.data.humidity,"%"));
+    weather.setAttribute("aria-label",label+" · 今日 "+range);
   }
   var warnings=[];
   weatherPages.forEach(function(p){var a=p.sections&&p.sections.alerts;
@@ -1043,13 +1052,14 @@ function renderOverviewDriving(v){
   var grid=append(root,"div","","overview-driving-grid");
   groups.forEach(function(g,index){
     var group=append(grid,"section","","driving-group overview-driving-card");
+    var fast=append(group,"div","","overview-drive-fast");
     var name=append(group,"div","","overview-drive-name"),title=append(name,"h2",g.name);
     title.title=g.name;
     var routes=g.routes||[],notes=[];
     if(messages[g.status])notes.push(messages[g.status]);
     if(routes.length>0&&routes.length<3)notes.push("仅 "+routes.length+" 条");
     if(notes.length){var note=append(name,"p",notes.join(" · "),"driving-foot");note.title=note.textContent;}
-    var fast=append(group,"div","","overview-drive-fast"),alt=append(group,"div","","overview-drive-alt");
+    var alt=append(group,"div","","overview-drive-alt");
     routes.slice(0,3).forEach(function(r,i){
       var row=append(i===0?fast:alt,"div","","driving-route-row"+(i===0?" driving-fast":""));
       var duration=drivingDuration(r.seconds),time=append(row,"span","","driving-route-time");
