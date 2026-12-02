@@ -317,7 +317,7 @@ function paintAge(){
   clearTimeout(expiryTimer);expiryTimer=null;if(document.hidden)return;
   var now=serverNow(),time=isFinite(now)?clockTime(now,now):"";
   if(mode==="overview"){
-    var day=isFinite(now)?new Date(now+zoneOffset*60000).toISOString().slice(0,10):overviewDay;
+    var day=overviewDay||(isFinite(now)?new Date(now+zoneOffset*60000).toISOString().slice(0,10):"");
     var label=overviewDate(day);
     slotSet(overviewRoots.clock,time||"时间未知");if(overviewRoots.clock)overviewRoots.clock.setAttribute("data-known",time?"true":"false");slotSet(overviewRoots.day,label||"日期未知");
     if(weatherPages.length)renderOverviewWeather();
