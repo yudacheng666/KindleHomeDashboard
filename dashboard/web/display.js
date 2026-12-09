@@ -661,7 +661,7 @@ function reverseDriving(index,group,button){
       // Clear old direction immediately; re-read NAS state, never flip old image.
       refreshPreviewData();
     }else{
-      var labels={wait:"切换过于频繁，请稍后再试。",stale:"路线已变化，请刷新后再试。",paused:"当前不在采集时段。",blocked:"地图更新已暂停。",unavailable:"暂时无法切换。"};
+      var labels={wait:"切换过于频繁，请稍后再试。",stale:"路线已变化，请刷新后再试。",paused:"当前不在采集时段。",blocked:"地图更新已暂停。",request_limit:"调用额度已用完。",unavailable:"暂时无法切换。"};
       txt("status",ok&&v&&labels[v.status]?labels[v.status]:"切换未确认，请刷新后核对。");
       if(ok&&v&&v.status==="stale")refreshPreviewData();
     }
@@ -677,7 +677,7 @@ function reverseDriving(index,group,button){
 }
 function renderDrivingGroups(root,v,limit,summary){
     if(!v.enabled||!v.groups.length)append(root,"p","驾驶未启用或未配置，请前往设置。","note");
-    var messages={disabled:"未启用",paused:"暂停更新",waiting:"等待更新",not_configured:"未设置地图",credential_error:"配置异常",storage_error:"配置异常",blocked:"更新已暂停",stale:"旧数据",unavailable:"暂不可用",ok:""};
+    var messages={disabled:"未启用",paused:"暂停更新",waiting:"等待更新",not_configured:"未设置地图",credential_error:"配置异常",storage_error:"配置异常",blocked:"更新已暂停",request_limit:"调用额度已用完",stale:"旧数据",unavailable:"暂不可用",ok:""};
     var host=summary&&v.enabled&&v.groups.length?append(root,"div","","overview-driving-grid"):root;
     (v.groups||[]).slice(0,limit).forEach(function(g,index){
       var group=append(host,"section","","driving-group"+(summary?" overview-driving-card":""));append(group,"h2",g.name);
@@ -688,7 +688,7 @@ function renderDrivingGroups(root,v,limit,summary){
         if(Array.isArray(g.map_routes)&&g.map_routes.length<(g.routes||[]).length)append(map,"p","图中路线："+g.map_routes.join("、"),"driving-foot");
       }else {
         var mapMessages={map_url_too_long:"路线过长",map_geometry_unavailable:"缺少路线坐标",map_http_error:"地图接口异常",map_too_large:"地图图片过大",invalid_map:"地图响应异常",provider_rejected_request:"地图参数被拒绝",provider_blocked:"接口已阻断",request_limit:"已达请求限额"};
-        append(frame,"p",(g.status==="waiting"?"等待更新":"地图暂不可用")+(mapMessages[g.map_error]?" · "+mapMessages[g.map_error]:""),"note");
+        append(frame,"p",(g.map_error==="map_pending"?"正在获取地图":(g.status==="waiting"?"等待更新":"地图暂不可用")+(mapMessages[g.map_error]?" · "+mapMessages[g.map_error]:"")),"note");
       }
       if(v.can_reverse===true&&g.can_switch===true&&!previewReadOnly()){
         var toggle=append(frame,"button","⇄","driving-reverse");toggle.type="button";toggle.title=g.reversed?"切换为原方向":"交换起点与终点";toggle.setAttribute("aria-label",toggle.title);toggle.onclick=function(){reverseDriving(index,g,toggle);};
@@ -829,7 +829,7 @@ function drivingForm(v){
   el("drivingInterval").value=String(v.interval);
   (v.groups||[]).forEach(drivingGroup);drivingActive=0;drivingLocationButtons();
   var b=v.budget;
-  txt("drivingBudget",(v.configured?"高德密钥已配置":"高德密钥未配置")+(b?" · 32天路线/地图 "+b.lbs.used+"/"+b.lbs.limit+" · 搜索 "+b.search.used+"/"+b.search.limit+(b.blocked?" · 已阻断":""):" · 额度存储不可用"));
+  txt("drivingBudget",(v.configured?"高德密钥已配置":"高德密钥未配置")+(b?" · 32天路线/地图 "+b.lbs.used+"/"+b.lbs.limit+" · 搜索 "+b.search.used+"/"+b.search.limit+(b.lbs.day_limit?" · 今日 "+b.lbs.day_used+"/"+b.lbs.day_limit+" · 当前可用 "+b.lbs.remaining+(b.lbs.next_at?" · 预计恢复 "+weatherTime(b.lbs.next_at):""):"")+(b.blocked?" · 已阻断":""):" · 额度存储不可用"));
   show("drivingForm",true);drivingSaved=drivingState();show("drivingRetry",false);
 }
 function loadDriving(){
@@ -1048,7 +1048,7 @@ function renderOverviewDriving(v){
   overviewKeys.driving=key;var root=overviewRoots.driving;clear(root);
   overviewLink(root,"驾驶",function(){switchMode("driving");});
   if(!v.enabled||!groups.length){append(root,"p","驾驶未启用或未配置","note");return;}
-  var messages={disabled:"未启用",paused:"暂停更新",waiting:"等待更新",not_configured:"未设置",credential_error:"配置异常",storage_error:"配置异常",blocked:"更新已暂停",stale:"旧数据",unavailable:"暂不可用",ok:""};
+  var messages={disabled:"未启用",paused:"暂停更新",waiting:"等待更新",not_configured:"未设置",credential_error:"配置异常",storage_error:"配置异常",blocked:"更新已暂停",request_limit:"调用额度已用完",stale:"旧数据",unavailable:"暂不可用",ok:""};
   var grid=append(root,"div","","overview-driving-grid");
   groups.forEach(function(g,index){
     var group=append(grid,"section","","driving-group overview-driving-card");
@@ -1243,9 +1243,10 @@ function refresh(){
     else if((status===404&&mode==="family")||status===503){show("login",false);show("display",true);hide(status===404?"家庭模块未启用，可切换至公交。":"当前模块暂不可用，可切换其他模块。");}
     else{hide(status===401?"令牌无效，请重新连接。":status===404?"家庭模块未启用。":"连接异常，旧内容已隐藏。");
       if(status===401){reset();txt("status","令牌无效，请重新连接。");return;}}
-    clearTimeout(refreshTimer);refreshTimer=document.hidden?null:setTimeout(refresh,mode==="bus"?15000:30000);
+    var pendingMap=ok&&mode==="driving"&&v&&Array.isArray(v.groups)&&v.groups.some(function(g){return g.map_error==="map_pending";});
+    clearTimeout(refreshTimer);refreshTimer=document.hidden?null:setTimeout(refresh,pendingMap?3000:mode==="bus"?15000:30000);
   }
-  try{x.open("GET",automatic?"/api/display/auto":mode==="bus"?"/api/bus/view":mode==="weather"?"/api/weather/view":mode==="driving"?"/api/driving/view":"/api/home/view",true);if(token&&token!=="local-direct")x.setRequestHeader("Authorization","Bearer "+token);
+  try{x.open("GET",automatic?"/api/display/auto":mode==="bus"?"/api/bus/view":mode==="weather"?"/api/weather/view":mode==="driving"?"/api/driving/map-view":"/api/home/view",true);if(token&&token!=="local-direct")x.setRequestHeader("Authorization","Bearer "+token);
     x.onreadystatechange=function(){if(x.readyState!==4)return;var v=null;try{v=JSON.parse(x.responseText);}catch(e){}
       var next=automatic&&v?v.mode:mode, payload=automatic&&v?v.view:v;
       var valid=payload&&(next==="bus"?payload.snapshot&&Array.isArray(payload.snapshot.vehicles):next==="weather"?typeof payload.status==="string"&&payload.sections&&typeof payload.sections==="object":next==="driving"?typeof payload.enabled==="boolean"&&Array.isArray(payload.groups):next==="family"&&Array.isArray(payload.tasks)&&Array.isArray(payload.posters)&&Array.isArray(payload.week_menu));

@@ -20,6 +20,7 @@ DEFAULT = {"enabled": False, "consent": False, "map_permission": False,
 INTERVALS = (60, 120, 180, 300)
 STALE = 240
 EXPIRE = 600
+MAP_DEMAND_SECONDS = 45
 
 
 def config(value):
@@ -72,6 +73,7 @@ class DrivingService:
         self.ledger,self.provider=None,None
         self.search_busy=False
         self.search_after=0
+        self.map_requested_until=0
         try:
             if self.path.exists() or self.path.is_symlink():
                 fd=os.open(self.path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
@@ -128,6 +130,7 @@ class DrivingService:
             self.direction_versions.clear()
             self.reverse_after.clear()
             self.records.clear()
+            self.map_requested_until=0
             self.due.clear()
             self.failures.clear()
             self.wake.set()
@@ -172,8 +175,11 @@ class DrivingService:
                 return {"status":"stale"}
             if self.stop.is_set() or not self.provider or not self.ledger or self.error:
                 return {"status":"unavailable"}
-            if self.ledger.usage()["blocked"]:
+            usage=self.ledger.usage()
+            if usage["blocked"]:
                 return {"status":"blocked"}
+            if not usage["lbs"]["remaining"]:
+                return {"status":"request_limit"}
             if not self._active(self.settings["groups"][i]):
                 return {"status":"paused"}
             now=self.monotonic()
@@ -189,10 +195,13 @@ class DrivingService:
             return {"status":"ok"}
 
     def step(self):
+        # Only the scheduler makes automatic vendor calls. Route work takes
+        # priority; a detail-page read leases map demand for 45 seconds.
         with self.lock:
             if self.stop.is_set() or not self.provider or not self.ledger:
                 return
-            if self.ledger.usage()["blocked"]:
+            usage=self.ledger.usage()
+            if usage["blocked"] or not usage["lbs"]["remaining"]:
                 return
             groups=self.settings["groups"]
             now=self.monotonic()
@@ -200,53 +209,69 @@ class DrivingService:
                 if now-record["mono"]>EXPIRE or not self._active(groups[i]):
                     self.records.pop(i,None)
             pending=[i for i,g in enumerate(groups) if self._active(g) and now>=self.due.get(i,0)]
-            if not pending:
-                return
-            i=min(pending,key=lambda j:self.due.get(j,0))
+            map_record=None
+            if pending:
+                i=min(pending,key=lambda j:self.due.get(j,0))
+                self.due[i]=now+self.settings["interval"]
+            else:
+                if now>=self.map_requested_until:
+                    return
+                candidates=[i for i,r in self.records.items()
+                            if r["map_error"]=="map_pending" and now-r["mono"]<=STALE
+                            and i not in self.failures and self._active(groups[i])]
+                if not candidates:
+                    return
+                i=min(candidates)
+                map_record=self.records[i]
             group=groups[i]
             if i in self.reversed:
                 group={**group,"origin":group["destination"],"destination":group["origin"]}
             generation=self.generation
             revision=self._direction_revision(i)
-            self.due[i]=now+self.settings["interval"]
-        try:
-            routes=self.provider.routes(group["origin"],group["destination"])
-            stamp=self.clock().astimezone(self.zone).isoformat()
-            fetched=self.monotonic()
-        except Exception:
+        if map_record is None:
+            try:
+                routes=self.provider.routes(group["origin"],group["destination"])
+                stamp=self.clock().astimezone(self.zone).isoformat()
+                fetched=self.monotonic()
+            except Exception:
+                with self.lock:
+                    if generation==self.generation and revision==self._direction_revision(i):
+                        count=self.failures.get(i,0)+1
+                        self.failures[i]=count
+                        self.due[i]=self.monotonic()+min(1800,self.settings["interval"]*2**min(count,4))
+                return
             with self.lock:
-                if generation==self.generation and revision==self._direction_revision(i):
-                    count=self.failures.get(i,0)+1
-                    self.failures[i]=count
-                    self.due[i]=self.monotonic()+min(1800,self.settings["interval"]*2**min(count,4))
+                if generation==self.generation and revision==self._direction_revision(i) and not self.stop.is_set() and self._active(group):
+                    self.records[i]={"routes":[r.view() for r in routes],"_geometry":routes,
+                                     "image":None,"map_routes":[],"map_error":"map_pending",
+                                     "fetched_at":stamp,"mono":fetched}
+                    self.failures.pop(i,None)
             return
         image=None
         map_routes=[]
         map_error=None
-        with self.lock:
-            if generation!=self.generation or revision!=self._direction_revision(i) or self.stop.is_set() or not self._active(group):
-                return
         try:
-            mime,raw,indices=self.provider.map(group["origin"],group["destination"],routes)
+            mime,raw,indices=self.provider.map(group["origin"],group["destination"],map_record["_geometry"])
             map_routes=list(indices)
             image="data:"+mime+";base64,"+base64.b64encode(raw).decode("ascii")
         except DrivingError as exc:
-            # Fixed categories only; never expose URLs, keys or coordinates.
             category=str(exc)
             map_error=category if category in ("map_url_too_long","map_geometry_unavailable","map_http_error","map_unavailable","map_too_large","invalid_map","provider_rejected_request","provider_blocked","request_limit") else "map_unavailable"
         except Exception:
             map_error="map_unavailable"
         with self.lock:
-            if generation==self.generation and revision==self._direction_revision(i) and not self.stop.is_set() and self._active(group):
-                self.records[i]={"routes":[r.view() for r in routes],"image":image,
-                                 "map_routes":map_routes,"map_error":map_error,
-                                 "fetched_at":stamp,"mono":fetched}
-                self.failures.pop(i,None)
+            if generation==self.generation and revision==self._direction_revision(i) and not self.stop.is_set() and self._active(group) and self.records.get(i) is map_record:
+                map_record.update(image=image,map_routes=map_routes,map_error=map_error)
+                map_record.pop("_geometry",None)
 
-    def read(self):
+    def read(self, *, want_map=False):
         with self.lock:
             now=self.monotonic()
             usage=self.ledger.usage() if self.ledger else None
+            limited=bool(usage and not usage["lbs"]["remaining"])
+            if want_map and self.provider and usage and not limited and not usage["blocked"] and self.settings["enabled"] and self.settings["consent"] and self.settings["map_permission"] and not self.stop.is_set():
+                self.map_requested_until=now+MAP_DEMAND_SECONDS
+                self.wake.set()
             rows=[]
             for i,group in enumerate(self.settings["groups"]):
                 record=self.records.get(i)
@@ -260,16 +285,17 @@ class DrivingService:
                 elif not self.provider: status="not_configured"
                 elif not active: status="paused"
                 elif usage and usage["blocked"]: status="blocked"
+                elif limited: status="request_limit"
                 elif not record: status="unavailable" if i in self.failures else "waiting"
                 elif age>STALE or i in self.failures: status="stale"
                 else: status="ok"
                 rows.append({"name":group["name"],"status":status,
                              "reversed":i in self.reversed,"direction_revision":self._direction_revision(i),
-                             "can_switch":bool(active and self.provider and usage and not usage["blocked"] and not self.error and not self.stop.is_set()),
+                             "can_switch":bool(active and self.provider and usage and not usage["blocked"] and not limited and not self.error and not self.stop.is_set()),
                              "routes":record["routes"] if record else [],
                              "image":record["image"] if record else None,
                              "map_routes":record["map_routes"] if record else [],
-                             "map_error":record["map_error"] if record else None,
+                             "map_error":("request_limit" if limited else "provider_blocked" if usage and usage["blocked"] else "map_pending" if age<=STALE and i not in self.failures else "map_unavailable") if record and record["map_error"]=="map_pending" else record["map_error"] if record else None,
                              "fetched_at":record["fetched_at"] if record else None})
             return {"enabled":self.settings["enabled"],"groups":copy.deepcopy(rows),"source":"高德地图"}
 
