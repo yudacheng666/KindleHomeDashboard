@@ -243,14 +243,14 @@ class Handler(BaseHTTPRequestHandler):
             return
         home = self.path in (READ, MANAGE) and self.server.api.household is not None
         weather = self.path in ("/api/weather/view", "/api/weather/settings") and self.server.api.weather is not None
-        driving = self.path in ("/api/driving/view", "/api/driving/settings") and self.server.api.driving is not None
+        driving = self.path in ("/api/driving/view", "/api/driving/map-view", "/api/driving/settings") and self.server.api.driving is not None
         if self.path not in ("/api/bus/view", "/api/display/auto", "/api/bus/schedule") and not home and not weather and not driving:
             self.send_json(404, {"error": "not_found"})
             return
         try:
             if driving:
                 payload = (self.server.api.driving.settings_view() if self.path == "/api/driving/settings"
-                           else self.server.api.driving.read())
+                           else self.server.api.driving.read(want_map=self.path=="/api/driving/map-view"))
             elif weather:
                 payload = (self.server.api.weather.settings_view() if self.path == "/api/weather/settings"
                            else self.server.api.weather.read())
@@ -268,7 +268,7 @@ class Handler(BaseHTTPRequestHandler):
             view = payload if self.path == READ else payload["view"]
             headers = self.headers.get_all("Authorization") or []
             view["can_complete"] = self.server.api.authorized(headers[0] if headers else None, True)
-        if self.path == "/api/driving/view":
+        if self.path in ("/api/driving/view","/api/driving/map-view"):
             headers = self.headers.get_all("Authorization") or []
             payload["can_reverse"] = self.server.api.authorized(headers[0] if headers else None, True)
         self.send_json(200, payload)

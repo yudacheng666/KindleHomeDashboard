@@ -16,7 +16,9 @@ from urllib.request import Request, build_opener, ProxyHandler
 from .trip_store import TripStore
 from .weather import NoRedirect, get_json, WeatherError, WeatherBlocked
 
-LIMITS = {"lbs": 30000, "search": 1000}
+# Personal-certified shared LBS allowance is 150k/month; retain local headroom.
+LIMITS = {"lbs": 120000, "search": 1000}
+DAILY_LBS_LIMIT = 4500
 BASE = "https://restapi.amap.com"
 STYLES = ((7, "0x000000"), (5, "0x666666"), (3, "0x999999"))
 MAX_IMAGE = 2 * 1024 * 1024
@@ -79,7 +81,8 @@ class DrivingLedger:
             if last > today:
                 raise DrivingError("clock_reversed")
             used = db.execute("SELECT COALESCE(SUM(used),0) FROM request_days WHERE kind=? AND day>=?", (kind, oldest)).fetchone()[0]
-            if used >= LIMITS[kind]:
+            daily = db.execute("SELECT COALESCE(SUM(used),0) FROM request_days WHERE kind=? AND day=?", (kind,today)).fetchone()[0]
+            if used >= LIMITS[kind] or (kind=="lbs" and daily>=DAILY_LBS_LIMIT):
                 raise DrivingError("request_limit")
             db.execute("INSERT INTO request_days VALUES(?,?,1) ON CONFLICT(day,kind) DO UPDATE SET used=used+1", (today,kind))
             db.execute("UPDATE state SET last_day=? WHERE id=1", (today,))
@@ -90,11 +93,34 @@ class DrivingLedger:
             db.execute("UPDATE state SET blocked=1 WHERE id=1")
 
     def usage(self):
-        oldest = (self._day() - timedelta(days=31)).isoformat()
+        day=self._day()
+        oldest=(day-timedelta(days=31)).isoformat()
         with closing(self._connect()) as db:
-            used = dict(db.execute("SELECT kind,SUM(used) FROM request_days WHERE day>=? GROUP BY kind", (oldest,)))
-            blocked = db.execute("SELECT blocked FROM state WHERE id=1").fetchone()[0]
-        return {"blocked": bool(blocked), **{k: {"used": used.get(k,0), "limit": v} for k,v in LIMITS.items()}}
+            rows=db.execute("SELECT day,kind,used FROM request_days WHERE day>=? ORDER BY day",(oldest,)).fetchall()
+            blocked=db.execute("SELECT blocked FROM state WHERE id=1").fetchone()[0]
+        result={"blocked":bool(blocked)}
+        for kind,limit in LIMITS.items():
+            entries=[(date,count) for date,name,count in rows if name==kind]
+            used=sum(count for _,count in entries)
+            item={"used":used,"limit":limit}
+            if kind=="lbs":
+                daily=sum(count for date,count in entries if date==day.isoformat())
+                remaining=min(max(0,limit-used),max(0,DAILY_LBS_LIMIT-daily))
+                next_day=None
+                if used>=limit:
+                    total=used
+                    for date,count in entries:
+                        total-=count
+                        if total<limit:
+                            next_day=datetime.fromisoformat(date).date()+timedelta(days=32)
+                            break
+                if daily>=DAILY_LBS_LIMIT:
+                    tomorrow=day+timedelta(days=1)
+                    next_day=max(next_day,tomorrow) if next_day else tomorrow
+                item.update(day_used=daily,day_limit=DAILY_LBS_LIMIT,remaining=remaining,
+                            next_at=datetime.combine(next_day,datetime.min.time(),BILLING_ZONE).isoformat() if next_day and not blocked else None)
+            result[kind]=item
+        return result
 
 
 def point(value):

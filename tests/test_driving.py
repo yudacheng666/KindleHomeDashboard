@@ -6,7 +6,7 @@ import sqlite3
 import unittest
 from urllib.parse import urlparse,parse_qs
 
-from dashboard.driving import (Amap,DrivingLedger,DrivingError,DrivingBlocked,normalize_routes,map_parameters)
+from dashboard.driving import (Amap,DrivingLedger,DrivingError,DrivingBlocked,normalize_routes,map_parameters,LIMITS,DAILY_LBS_LIMIT)
 from dashboard.driving_service import DrivingService,config,DEFAULT
 
 
@@ -98,6 +98,12 @@ class DrivingTests(unittest.TestCase):
                  "enabled":True,"windows":[{"days":list(range(7)),"start":0,"end":1440}]} for i in range(3)]
         service.configure({**DEFAULT,"groups":groups,"enabled":True,"consent":True,"map_permission":True})
         for _ in groups: service.step()
+        self.assertEqual(service.ledger.usage()["lbs"]["used"],3)
+        self.assertTrue(all(g["image"] is None for g in service.read()["groups"]))
+        service.step()
+        self.assertEqual(service.ledger.usage()["lbs"]["used"],3)
+        service.read(want_map=True)
+        for _ in groups: service.step()
         rows=service.read()["groups"]
         self.assertTrue(rows[0]["image"])
         self.assertIsNone(rows[1]["image"])
@@ -144,7 +150,7 @@ class DrivingTests(unittest.TestCase):
         self.assertEqual(calls[-1]["origin"],["1.000000,2.000000"])
         self.assertEqual(calls[-1]["destination"],["3.000000,3.000000"])
         self.assertFalse(service.read()["groups"][1]["reversed"])
-        self.assertEqual(service.ledger.usage()["lbs"]["used"],10)
+        self.assertEqual(service.ledger.usage()["lbs"]["used"],5)
         service.configure({**settings,"enabled":False})
         row=service.read()["groups"][1]
         self.assertEqual(service.reverse({"group":1,"revision":row["direction_revision"]})["status"],"paused")
@@ -170,21 +176,61 @@ class DrivingTests(unittest.TestCase):
         self.assertEqual(service.ledger.usage()["lbs"]["used"],1)
         service.provider.routes=original
         service.step()
+        service.read(want_map=True)
+        service.step()
         self.assertTrue(service.read()["groups"][0]["image"])
 
     def test_account_caps_persist(self):
         with sqlite3.connect(self.ledger.path) as db:
-            db.execute("INSERT INTO request_days VALUES(?,?,?)",("2026-01-15","lbs",29999))
+            db.execute("INSERT INTO request_days VALUES(?,?,?)",("2026-01-14","lbs",30000))
+            db.execute("INSERT INTO request_days VALUES(?,?,?)",("2026-01-15","lbs",DAILY_LBS_LIMIT-1))
         self.ledger.reserve("lbs")
-        self.now+=timedelta(days=18)
+        self.assertEqual(self.ledger.usage()["lbs"]["remaining"],0)
+        self.assertEqual(self.ledger.usage()["lbs"]["next_at"],"2026-01-16T00:00:00+08:00")
+        with self.assertRaisesRegex(DrivingError,"request_limit"):
+            self.ledger.reserve("lbs")
+        self.now+=timedelta(days=1)
         restored=DrivingLedger(self.tmp.name,lambda:self.now)
-        with self.assertRaises(DrivingError):
+        restored.reserve("lbs")
+        self.assertEqual(restored.usage()["lbs"]["used"],30000+DAILY_LBS_LIMIT+1)
+        with sqlite3.connect(restored.path) as db:
+            for day in ("2026-01-11","2026-01-12","2026-01-13"):
+                db.execute("INSERT INTO request_days VALUES(?,?,?)",(day,"lbs",30000))
+        with self.assertRaisesRegex(DrivingError,"request_limit"):
             restored.reserve("lbs")
+        self.assertEqual(restored.usage()["lbs"]["remaining"],0)
+        self.assertEqual(restored.usage()["lbs"]["next_at"],"2026-02-12T00:00:00+08:00")
         restored.reserve("search")
         self.assertEqual(restored.usage()["search"]["used"],1)
-        self.now+=timedelta(days=15)
+        self.now+=timedelta(days=32)
         restored.reserve("lbs")
         self.assertEqual(restored.usage()["lbs"]["used"],1)
+
+    def test_budget_status_and_auto_resume(self):
+        calls=[]
+        service=DrivingService(self.tmp.name,{"KHD_AMAP_KEY":"placeholder_test_credential"},
+            clock=lambda:self.now,transport=lambda u,h:(calls.append(u) or reply(100)),
+            image_transport=lambda u:("image/png",b"synthetic"))
+        group={"name":"Example","origin":"1,2","destination":"2,3","enabled":True,
+               "windows":[{"days":list(range(7)),"start":0,"end":1440}]}
+        service.configure({**DEFAULT,"groups":[group],"enabled":True,"consent":True,"map_permission":True})
+        with sqlite3.connect(self.ledger.path) as db:
+            db.execute("INSERT INTO request_days VALUES(?,?,?)",("2026-01-15","lbs",DAILY_LBS_LIMIT))
+        service.step()
+        row=service.read(want_map=True)["groups"][0]
+        self.assertEqual(row["status"],"request_limit")
+        self.assertFalse(row["can_switch"])
+        self.assertEqual(service.reverse({"group":0,"revision":row["direction_revision"]})["status"],"request_limit")
+        self.assertEqual(calls,[])
+        self.now+=timedelta(days=1)
+        service.step()
+        self.assertEqual(service.read()["groups"][0]["status"],"ok")
+        self.assertEqual(len(calls),1)
+        service.ledger.block()
+        self.now+=timedelta(days=32)
+        service.step()
+        self.assertEqual(service.read()["groups"][0]["status"],"blocked")
+        self.assertEqual(len(calls),1)
 
     def test_provider_requests_and_block(self):
         calls=[]
@@ -229,6 +275,13 @@ class DrivingTests(unittest.TestCase):
         view=service.read()
         self.assertEqual(len(view["groups"]),3)
         self.assertTrue(all(len(g["routes"])==3 for g in view["groups"]))
+        self.assertEqual(service.settings_view()["budget"]["lbs"]["used"],3)
+        service.read(want_map=True)
+        for _ in groups: service.step()
+        self.assertEqual(service.settings_view()["budget"]["lbs"]["used"],6)
+        self.assertTrue(all(g["image"] for g in service.read()["groups"]))
+        service.read(want_map=True)
+        service.step()
         self.assertEqual(service.settings_view()["budget"]["lbs"]["used"],6)
         service.step()
         self.assertEqual(len(calls),3)

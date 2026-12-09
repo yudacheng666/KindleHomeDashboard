@@ -380,9 +380,15 @@ def main():
                 js("document.querySelectorAll('#drivingLocations button')[2].click()")
                 assert js("return !document.querySelectorAll('#drivingGroups > section')[2].classList.contains('hidden')")
                 for _ in range(3): driving.step()
+                assert driving.settings_view()["budget"]["lbs"]["used"]==3
+                assert all(g["image"] is None for g in driving.read()["groups"])
                 click("returnDisplay");click("drivingMode")
                 wait(lambda:js("return document.querySelectorAll('#body .driving-group').length===3"))
-                wait(lambda:js("return Array.from(document.querySelectorAll('#body .driving-map img')).length===3 && Array.from(document.querySelectorAll('#body .driving-map img')).every(function(x){return x.complete&&x.naturalWidth>0;})"))
+                def driving_maps_ready():
+                    driving.step()
+                    return js("return Array.from(document.querySelectorAll('#body .driving-map img')).length===3 && Array.from(document.querySelectorAll('#body .driving-map img')).every(function(x){return x.complete&&x.naturalWidth>0;})")
+                wait(driving_maps_ready)
+                assert driving.settings_view()["budget"]["lbs"]["used"]==6
                 assert text_in("body","10分钟") and text_in("body","20分钟") and text_in("body","1小时20分钟")
                 click("settings");click("drivingLoad")
                 wait(lambda:text_in("drivingSettingStatus","已读取"))
